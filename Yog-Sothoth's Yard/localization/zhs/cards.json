@@ -381,7 +381,7 @@
   "YOG_SOTHOTH_S_YARD_CARD_YUAN_LING_CHU_QIAO.title": "怨灵出鞘",
   "YOG_SOTHOTH_S_YARD_CARD_YUAN_LING_CHU_QIAO.description": "造成{Damage:diff()}点伤害。\n将一张[gold]残咒[/gold]分别加入你的[gold]抽牌堆[/gold]、[gold]手牌[/gold]和[gold]弃牌堆[/gold]中。",
   "YOG_SOTHOTH_S_YARD_CARD_TI_QIAN_BEI_CAI.title": "提前备菜",
-  "YOG_SOTHOTH_S_YARD_CARD_TI_QIAN_BEI_CAI.description": "获得{Block:diff()}点[gold]格挡[/gold]。\n在下个回合，随机获得{Ingredients:diff()}张食材并抽{Cards:diff()}张牌。",
+  "YOG_SOTHOTH_S_YARD_CARD_TI_QIAN_BEI_CAI.description": "获得{Block:diff()}点[gold]格挡[/gold]。\n在下个回合，随机获得{Ingredients:diff()}张[gold]非稀有[/gold]食材并抽{Cards:diff()}张牌。",
   "YOG_SOTHOTH_S_YARD_CARD_WEN_XI_DAO_FA.title": "温习刀法",
   "YOG_SOTHOTH_S_YARD_CARD_WEN_XI_DAO_FA.description": "在你的回合开始时，获得{Amount}层[gold]刀势[/gold]。",
   "YOG_SOTHOTH_S_YARD_CARD_DA_BA_SHOU.title": "搭把手",

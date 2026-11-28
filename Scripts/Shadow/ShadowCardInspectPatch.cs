@@ -85,8 +85,8 @@ public sealed class ShadowCardInspectPatch : IPatchMethod
         if (rank == ShadowRanks.Of(original)) return null;
         var copy = (CardModel)original.MutableClone();
         ShadowRanks.Set(copy, rank);
-        copy.DowngradeInternal();
-        for (var i = 0; i < original.CurrentUpgradeLevel; i++) copy.UpgradeInternal();
+        copy.RemoveAllUpgradesInternal();
+        for (var i = 0; i < original.CurrentUpgradeLevel; i++) copy.UpgradeInternal(silent: true);
         copy.FinalizeUpgradeInternal();
         return new List<CardModel>(cards) { [index] = copy };
     }

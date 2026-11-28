@@ -46,7 +46,7 @@ public abstract class HaaLouLingDishCard : ModCardTemplate, IHaaLouLingDishCard
             UpgradeInternal();
             FinalizeUpgradeInternal();
         }
-        else DowngradeInternal();
+        else RemoveAllUpgradesInternal();
     }
 
     protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>

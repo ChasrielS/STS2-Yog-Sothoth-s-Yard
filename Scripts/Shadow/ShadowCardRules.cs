@@ -118,7 +118,7 @@ public sealed class ShadowCardUpgradePatch : IPatchMethod
 {
     public static string PatchId => "yog_sothoths_yard_shadow_card_upgrade";
     public static ModPatchTarget[] GetTargets() =>
-        [new(typeof(CardModel), nameof(CardModel.UpgradeInternal), Type.EmptyTypes)];
+        [new(typeof(CardModel), nameof(CardModel.UpgradeInternal), [typeof(bool)])];
 
     public static void Prefix(CardModel __instance, out Dictionary<string, decimal>? __state)
     {
@@ -127,9 +127,9 @@ public sealed class ShadowCardUpgradePatch : IPatchMethod
             : null;
     }
 
-    public static void Postfix(CardModel __instance, Dictionary<string, decimal>? __state)
+    public static void Postfix(CardModel __instance, bool silent, Dictionary<string, decimal>? __state)
     {
-        ShadowEvents.TagUpgrade(__instance);
+        if (!silent) ShadowEvents.TagUpgrade(__instance);
         if (ShadowCardRules.IsEroded(__instance))
             ShadowCardRules.Apply(__instance, __instance.DynamicVars, __state);
     }

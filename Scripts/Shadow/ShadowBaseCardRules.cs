@@ -172,7 +172,7 @@ internal static partial class ShadowCardRules
         Add<MightyShield>(rules, 1, B(25, 31));
         Add<MightyShield>(rules, 2, B(32, 40));
         Add<MightyShield>(rules, 3, B(41, 51));
-        Add<MyShinies>(rules, 1, V("Gold", 18, 9));
-        Add<MyShinies>(rules, 2, V("Gold", 15, 8));
+        Add<MyShinies>(rules, 1, V("Gold", 20));
+        Add<MyShinies>(rules, 2, V("Gold", 15));
     }
 }
