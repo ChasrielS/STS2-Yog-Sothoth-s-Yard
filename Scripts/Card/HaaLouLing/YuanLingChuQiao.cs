@@ -19,12 +19,17 @@ public sealed class YuanLingChuQiao : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await Attack(context, play);
+        LingEffect.Show(Owner.Creature, LingCue.GhostDraw, behind: true);
+        var origin = LingEffect.Center(play.Target!);
+        await Attack(context, play, hitVfx: target => LingEffect.Hit(target, LingCue.ShadeRend));
+        var strand = 0;
         foreach (var pile in new[] { PileType.Draw, PileType.Hand, PileType.Discard })
         {
             var curse = HaaLouLingCardChoices.CreateCurse(Owner, ShadowRanks.Of(this));
             var result = await CardPileCmd.AddGeneratedCardToCombat(curse, pile, Owner);
-            CardCmd.PreviewCardPileAdd(result);
+            if (!result.success) continue;
+            LingEffect.Reveal(result.cardAdded, strand, 3);
+            LingEffect.Send(origin, Owner.Creature, LingCue.Wraith, strand++);
         }
     }
 

@@ -35,10 +35,18 @@ public sealed class YardTimelineRunUnlockPatch : IPatchMethod
             return;
 
         var stats = progress.GetStatsForCharacter(ModelDb.Character<Ironclad>().Id);
-        if (stats == null || (stats.TotalWins == 0 && stats.TotalLosses == 0))
+        if (stats == null || !HasCompletedRun(stats))
             return;
 
         saveManager.ObtainEpoch(XunRenQiChengEpoch.EpochId);
         saveManager.SaveProgressFile();
+    }
+
+    private static bool HasCompletedRun(CharacterStats stats)
+    {
+        static bool Played(CharacterModeStats mode) => mode.TotalWins > 0 || mode.TotalLosses > 0;
+        return Played(stats.StandardStats) || Played(stats.StandardStatsMultiplayer) ||
+               Played(stats.BlitzStats) || Played(stats.BlitzStatsMultiplayer) ||
+               Played(stats.DreadStats) || Played(stats.DreadStatsMultiplayer);
     }
 }

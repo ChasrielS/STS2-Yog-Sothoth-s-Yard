@@ -15,7 +15,14 @@ public sealed class LuHuoChunQing : HaaLouLingCard
         new CalculatedDamageVar(ValueProp.Move).WithMultiplier(static (card, _) => card.Owner?.PlayerCombatState == null
             ? 0 : HaaLouLingCookingService.GetState(card.Owner).IngredientsUsed)];
 
-    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play) => await Attack(context, play, calculated: true);
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        var used = HaaLouLingCookingService.GetState(Owner).IngredientsUsed;
+        var heat = Math.Min(10, (int)Math.Sqrt(used * 3d));
+        LingEffect.Show(Owner.Creature, LingCue.Ignite, heat);
+        await Attack(context, play, calculated: true, hitVfx: target =>
+            LingEffect.Hit(target, LingCue.TemperedCut, heat));
+    }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

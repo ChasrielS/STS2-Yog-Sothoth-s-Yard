@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
@@ -26,6 +27,15 @@ public partial class NCookingQueueDisplay : Control
     private const float DashThickness = 2f;
 
     private static readonly Dictionary<ulong, NCookingQueueDisplay> Displays = [];
+
+    internal static Vector2? SlotCenter(Player player, int index)
+    {
+        if (index < 0 || !Displays.TryGetValue(player.NetId, out var display) || !IsInstanceValid(display)
+            || !display.IsInsideTree() || index >= display._lastCapacity) return null;
+        // A rebuild leaves the old slot children queued for deletion until the frame ends.
+        var center = new Vector2(index * SlotSpacing + SlotSize * .5f, SlotSize * .5f);
+        return display.GetGlobalTransformWithCanvas() * center;
+    }
 
     private Player? _player;
     private bool _bindLocalPlayer;

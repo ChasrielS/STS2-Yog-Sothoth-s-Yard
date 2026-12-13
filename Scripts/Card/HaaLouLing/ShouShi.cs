@@ -20,7 +20,10 @@ public sealed class ShouShi : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        var knife = HaaLouLingCombatRules.KnifeForCard(this);
         await SpendAllKnife(context, play);
+        LingEffect.Show(Owner.Creature, LingCue.Sheathe, knife);
+        await Cmd.CustomScaledWait(.10f, .21f);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.CalculatedBlock.Calculate(play.Target),
             DynamicVars.CalculatedBlock.Props, play);
     }

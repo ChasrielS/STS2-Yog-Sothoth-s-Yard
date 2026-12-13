@@ -77,14 +77,8 @@ internal static class ShadowLoot
 
 public sealed class ShadowTreasureRelicsPatch : IPatchMethod
 {
-    private static readonly AccessTools.FieldRef<TreasureRoomRelicSynchronizer, IPlayerCollection>? PlayerCollection =
-        AccessTools.Field(typeof(TreasureRoomRelicSynchronizer), "_playerCollection") is { } field
-            ? AccessTools.FieldRefAccess<TreasureRoomRelicSynchronizer, IPlayerCollection>(field)
-            : null;
-    private static readonly AccessTools.FieldRef<TreasureRoomRelicSynchronizer, IRunState>? RunState =
-        PlayerCollection == null
-            ? AccessTools.FieldRefAccess<TreasureRoomRelicSynchronizer, IRunState>("_runState")
-            : null;
+    private static readonly AccessTools.FieldRef<TreasureRoomRelicSynchronizer, IRunState> RunState =
+        AccessTools.FieldRefAccess<TreasureRoomRelicSynchronizer, IRunState>("_runState");
 
     public static string PatchId => "yog_sothoths_yard_shadow_treasure_relics";
     public static ModPatchTarget[] GetTargets() =>
@@ -92,8 +86,7 @@ public sealed class ShadowTreasureRelicsPatch : IPatchMethod
 
     public static void Postfix(TreasureRoomRelicSynchronizer __instance)
     {
-        var players = PlayerCollection != null ? PlayerCollection(__instance).Players : RunState!(__instance).Players;
-        var player = players[0];
+        var player = RunState(__instance).Players[0];
         if (ShadowRun.Level(player) == 0 || __instance.CurrentRelics is not List<RelicModel> relics) return;
         for (var i = 0; i < relics.Count; i++)
         {
@@ -138,13 +131,10 @@ public sealed class ShadowMerchantCardsPatch : IPatchMethod
     {
         const string method = nameof(CardFactory.CreateForMerchant);
         var cardList = typeof(IEnumerable<CardModel>);
-        var player = typeof(Player);
-        var withBlacklist = typeof(CardFactory).GetMethod(method, [player, cardList, cardList, typeof(CardType)]) != null;
-        Type[] commonParameters = withBlacklist ? [player, cardList, cardList] : [player, cardList];
         return
         [
-            new(typeof(CardFactory), method, [.. commonParameters, typeof(CardType)]),
-            new(typeof(CardFactory), method, [.. commonParameters, typeof(CardRarity)])
+            new(typeof(CardFactory), method, [typeof(Player), cardList, cardList, typeof(CardType)]),
+            new(typeof(CardFactory), method, [typeof(Player), cardList, cardList, typeof(CardRarity)])
         ];
     }
     public static void Postfix(Player player, CardCreationResult __result) => ShadowLoot.RollCard(__result.Card, player);

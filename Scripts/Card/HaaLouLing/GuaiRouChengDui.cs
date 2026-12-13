@@ -18,7 +18,8 @@ public sealed class GuaiRouChengDui : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await HaaLouLingCookingService.AddSpecificIngredients<QiGuaiDeRou>(context, Owner, DynamicVars.Cards.IntValue);
+        await HaaLouLingCookingService.AddSpecificIngredients<QiGuaiDeRou>(context, Owner, DynamicVars.Cards.IntValue,
+            cards => LingEffect.Stock(Owner, LingCue.Uncanny, cards));
     }
 
     protected override void OnUpgrade()

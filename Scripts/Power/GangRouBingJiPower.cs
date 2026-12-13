@@ -34,6 +34,7 @@ public class GangRouBingJiPower : HaaLouLingPower
         _skills--;
         _triggered++;
         Flash();
+        LingEffect.Show(Owner, LingCue.BalanceSpark, Energy);
         await PlayerCmd.GainEnergy(Energy, play.Player);
     }
 }

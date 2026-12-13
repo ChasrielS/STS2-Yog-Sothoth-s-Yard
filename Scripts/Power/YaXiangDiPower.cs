@@ -22,6 +22,10 @@ public sealed class YaXiangDiPower : HaaLouLingPower
         var prompt = new LocString("powers", Id.Entry + ".selectionScreenPrompt");
         var selected = await CardSelectCmd.FromHand(context, player, new CardSelectorPrefs(prompt, 0, Amount),
             card => !card.Keywords.Contains(CardKeyword.Retain), this);
-        foreach (var card in selected) CardCmd.ApplyKeyword(card, CardKeyword.Retain);
+        foreach (var card in selected)
+        {
+            CardCmd.ApplyKeyword(card, CardKeyword.Retain);
+            LingEffect.Pulse(Owner, LingCue.Keep);
+        }
     }
 }

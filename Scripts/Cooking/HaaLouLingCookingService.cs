@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
@@ -89,7 +90,11 @@ public static class HaaLouLingCookingService
                RunManager.Instance.ActionExecutor.CurrentlyRunningAction?.OwnerId != player.NetId;
     }
 
-    public static async Task AddGeneratedIngredients(PlayerChoiceContext choiceContext, Player player, IEnumerable<CardModel> cards)
+    public static Task AddGeneratedIngredients(PlayerChoiceContext choiceContext, Player player, IEnumerable<CardModel> cards) =>
+        AddGeneratedIngredients(choiceContext, player, cards, null);
+
+    internal static async Task AddGeneratedIngredients(PlayerChoiceContext choiceContext, Player player, IEnumerable<CardModel> cards,
+        Action<IReadOnlyList<CardModel>>? present)
     {
         if (player.Character is not HaaLouLing || player.Creature.HasPower<CaiCongXinShengPower>()) return;
         var generated = cards.ToList();
@@ -103,7 +108,8 @@ public static class HaaLouLingCookingService
         var gained = results.Where(result => result.success).ToList();
         if (gained.Count == 0) return;
         GetState(player).IngredientsGainedThisTurn += gained.Count;
-        CardCmd.PreviewCardPileAdd(results);
+        if (present == null) CardCmd.PreviewCardPileAdd(results);
+        else present(gained.Select(result => result.cardAdded).ToArray());
         var chickens = gained.Count(result => result.cardAdded is JiRou);
         if (chickens > 0) await TriggerChickenGained(choiceContext, player, chickens);
     }
@@ -127,7 +133,12 @@ public static class HaaLouLingCookingService
             Enumerable.Repeat(ModelDb.GetById<CardModel>(item.Key), item.Value)).ToList() : used;
         var freeCooking = player.Creature.GetPower<MianFeiPengRenPower>();
         await TriggerIngredientsUsed(choiceContext, player, counted);
-        if (!player.Creature.HasPower<CaiCongXinShengPower>())
+        if (player.Creature.GetPower<CaiCongXinShengPower>() is { } inspiration)
+        {
+            LingEffect.Recipe(player.Creature, counted, !inspiration.HasShownRecipe, recipe.DishModelId);
+            inspiration.HasShownRecipe = true;
+        }
+        else
         {
             var freeNonRare = freeCooking is { Amount: > 0 };
             if (freeNonRare) await PowerCmd.Decrement(freeCooking!);
@@ -188,12 +199,23 @@ public static class HaaLouLingCookingService
         await ModifyCounterPower(choiceContext, selected, type, amount, player.Creature);
     }
 
-    public static async Task IncreaseCounterPowers(PlayerChoiceContext context, IEnumerable<Creature> creatures,
-        PowerType type, int amount, Creature applier)
+    public static Task IncreaseCounterPowers(PlayerChoiceContext context, IEnumerable<Creature> creatures,
+        PowerType type, int amount, Creature applier) =>
+        IncreaseCounterPowers(context, creatures, type, amount, applier, null);
+
+    internal static async Task IncreaseCounterPowers(PlayerChoiceContext context, IEnumerable<Creature> creatures,
+        PowerType type, int amount, Creature applier, LingCue? cue)
     {
         var powers = creatures.SelectMany(creature => EligibleCounterPowers(creature, type)).ToList();
+        HashSet<Creature>? shown = cue.HasValue ? [] : null;
         foreach (var power in powers)
+        {
+            var target = power.Owner;
+            int previous = power.Amount;
             await PowerCmd.ModifyAmount(context, power, Math.Sign(power.Amount) * amount, applier, null);
+            if (cue.HasValue && power.Amount != previous && shown!.Add(target))
+                LingEffect.Show(target, cue.Value);
+        }
     }
 
     public static async Task CopyRandomPowerToOtherPlayers(PlayerChoiceContext choiceContext, Player player, bool allPlayers)
@@ -233,23 +255,34 @@ public static class HaaLouLingCookingService
             {
                 var sharedContext = new BranchingPlayerChoiceContext(card, LocalContext.NetId!.Value, choiceContext);
                 await sharedContext.AssignTaskAndWaitForPauseOrCompletion(
-                    GainSharedDishEffects(sharedContext, recipient, recipe, isUpgraded, replayCount));
+                    GainSharedDishEffects(sharedContext, player, recipient, recipe, isUpgraded, replayCount));
             }
         if (UsesAncientPheromone(recipe)) HaaLouLingCombatRules.GainAncientGlimpse(player);
     }
 
-    private static async Task GainSharedDishEffects(PlayerChoiceContext context, Player recipient,
+    private static async Task GainSharedDishEffects(PlayerChoiceContext context, Player cook, Player recipient,
         CookingDishDefinition recipe, bool upgraded, int replayCount)
     {
-        for (var i = 0; i <= replayCount; i++) await ApplyDishEffect(context, recipient, recipe, upgraded);
+        for (var i = 0; i <= replayCount; i++)
+            await ApplyDishEffect(context, recipient, recipe, upgraded, i == 0 ? cook.Creature : null);
     }
 
-    public static async Task ApplyDishEffect(PlayerChoiceContext context, Player player, CookingDishDefinition recipe, bool upgraded)
+    public static Task ApplyDishEffect(PlayerChoiceContext context, Player player, CookingDishDefinition recipe, bool upgraded) =>
+        ApplyDishEffect(context, player, recipe, upgraded, null);
+
+    private static async Task ApplyDishEffect(PlayerChoiceContext context, Player player, CookingDishDefinition recipe,
+        bool upgraded, Creature? sharedBy)
     {
-        var rarity = recipe.CreatePreviewCard().Rarity;
+        var dish = recipe.CreatePreviewCard();
+        var rarity = dish.Rarity;
         if (!player.Creature.IsAlive || (player.Creature.GetPowerAmount<GuShenDeYiPiePower>() >= 4 &&
             rarity == CardRarity.Rare) || (player.Character is not HaaLouLing && IsCookingEffect(recipe))) return;
+        if (sharedBy != null) LingEffect.Share(sharedBy, player.Creature, recipe.SlotTexturePath);
+        else if (dish is not MaLaHuoGuo) LingEffect.Delicacy(player.Creature, dish, recipe.SlotTexturePath);
         await recipe.OnComplete(context, player, upgraded);
+        // The hotpot opens up to three choice screens. Let them close before serving it.
+        if (sharedBy == null && dish is MaLaHuoGuo)
+            LingEffect.Delicacy(player.Creature, dish, recipe.SlotTexturePath);
     }
 
     private static bool UsesAncientPheromone(CookingDishDefinition recipe) =>
@@ -283,7 +316,7 @@ public static class HaaLouLingCookingService
                     await DamageRandomEnemy(
                         choiceContext,
                         player,
-                        antsClimbingATree.Amount
+                        antsClimbingATree.Amount, LingCue.Vermicelli
                     );
                     break;
                 case KaoRuZhuPower { Amount: > 0 } roastPig:
@@ -292,7 +325,7 @@ public static class HaaLouLingCookingService
                     break;
                 case JiDiZhouPower { Amount: > 0 } congee:
                     congee.FlashEffect();
-                    await DamageRandomEnemy(choiceContext, player, congee.Amount);
+                    await DamageRandomEnemy(choiceContext, player, congee.Amount, LingCue.Congee);
                     break;
                 case ShaoLaShuangPinPower { Amount: > 0 } roastPlatter:
                     roastPlatter.FlashEffect();
@@ -316,7 +349,7 @@ public static class HaaLouLingCookingService
                     skewers.FlashEffect();
                     for (var i = 0; i < chickenCount; i++)
                     {
-                        await DamageAllEnemies(choiceContext, player, skewers.Amount);
+                        await DamageAllEnemies(choiceContext, player, skewers.Amount, LingCue.Skewers);
                     }
                     break;
                 case ZhuDuJiPower { Amount: > 0 } porkTripeChicken:
@@ -349,6 +382,7 @@ public static class HaaLouLingCookingService
             {
                 case FenZhengRouPower { Amount: > 0 } steamedPork when strangeMeatCount > 0:
                     steamedPork.FlashEffect();
+                    LingEffect.SeasonEnemies(player, LingCue.PoisonSteam);
                     for (var i = 0; i < strangeMeatCount; i++)
                         await ApplyPowerToEnemies<PoisonPower>(choiceContext, player, steamedPork.Amount);
                     break;
@@ -363,7 +397,7 @@ public static class HaaLouLingCookingService
                 case BaoZaiFanPower { Amount: > 0 } clayPotRice:
                     clayPotRice.FlashEffect();
                     for (var i = 0; i < ingredients.Count; i++)
-                        await DamageAllEnemies(choiceContext, player, clayPotRice.Amount);
+                        await DamageAllEnemies(choiceContext, player, clayPotRice.Amount, LingCue.Scorch);
                     break;
                 case ZhangYuWanZiPower { Amount: > 0 } octopusBalls:
                     var total = state.OctopusBallIngredientProgress + ingredients.Count;
@@ -379,28 +413,36 @@ public static class HaaLouLingCookingService
         }
     }
 
-    public static async Task AddRandomIngredients(PlayerChoiceContext choiceContext, Player player, int count, CardRarity? rarity = null, bool nonRare = false)
+    public static Task AddRandomIngredients(PlayerChoiceContext choiceContext, Player player, int count,
+        CardRarity? rarity = null, bool nonRare = false, Action<IReadOnlyList<CardModel>>? present = null)
     {
-        if (count <= 0 || player.Character is not HaaLouLing || player.Creature.HasPower<CaiCongXinShengPower>()) return;
-        var ingredients = Ingredients(player, rarity, nonRare);
-        await AddGeneratedIngredients(choiceContext, player,
-            GenerateRandomIngredients(player, ingredients, count));
+        if (count <= 0 || player.Character is not HaaLouLing) return Task.CompletedTask;
+        return AddRandomIngredients(choiceContext, player, Ingredients(player, rarity, nonRare), count, present: present);
     }
 
-    public static List<CardModel> GenerateRandomIngredients(Player player, IReadOnlyList<CardModel> options, int count)
+    internal static Task AddRandomIngredients(PlayerChoiceContext context, Player player, IReadOnlyList<CardModel> options,
+        int count, int extraCopyChance = 0, Action<IReadOnlyList<CardModel>>? present = null)
     {
-        if (count <= 0 || options.Count == 0) return [];
+        if (count <= 0 || options.Count == 0) return Task.CompletedTask;
+        var pool = CardFactory.FilterForCombat(options).Where(card => card.IsAllowedInRun(player.RunState)).ToArray();
+        if (pool.Length == 0) return Task.CompletedTask;
         var rng = player.RunState.Rng.CombatCardGeneration;
-        var priority = player.Creature.GetPower<ChaLouBuQuePower>();
-        if (priority == null || player.Creature.HasPower<CaiCongXinShengPower>())
-            return CardFactory.GetForCombat(player, options, count, rng).ToList();
-        var owned = Entry.FoodPile.GetPile(player).Cards.Select(card => card.Id).ToHashSet();
-        var missing = CardFactory.FilterForCombat(options).Where(card => !owned.Contains(card.Id)).ToList();
-        if (missing.Count == 0) return CardFactory.GetForCombat(player, options, count, rng).ToList();
-        var generated = CardFactory.GetDistinctForCombat(player, missing, Math.Min(count, missing.Count), rng).ToList();
-        if (generated.Count > 0) priority.FlashEffect();
-        generated.AddRange(CardFactory.GetForCombat(player, options, count - generated.Count, rng));
-        return generated;
+        var blocked = player.Creature.HasPower<CaiCongXinShengPower>();
+        var rolled = new List<CardModel>(count);
+        if (!blocked && player.Creature.GetPower<ChaLouBuQuePower>() is { } priority)
+        {
+            var owned = Entry.FoodPile.GetPile(player).Cards.Select(card => card.Id).ToHashSet();
+            rolled.AddRange(pool.Where(card => !owned.Contains(card.Id)).TakeRandom(count, rng));
+            if (rolled.Count > 0) priority.FlashEffect();
+        }
+        while (rolled.Count < count) rolled.Add(rng.NextItem(pool)!);
+        var copyFirst = extraCopyChance == 100 || (extraCopyChance > 0 && rng.NextInt(100) < extraCopyChance);
+
+        // 与原版「炼制药水」一致，先抽取结果。禁止获得时无需创建战斗卡牌。
+        if (blocked) return Task.CompletedTask;
+        var cards = rolled.Select(card => player.Creature.CombatState!.CreateCard(card, player)).ToList();
+        if (copyFirst) cards.Add(cards[0].CreateClone());
+        return AddGeneratedIngredients(context, player, cards, present);
     }
 
     public static int CountIngredients<TIngredient>(Player player)
@@ -456,10 +498,14 @@ public static class HaaLouLingCookingService
         NCookingQueueDisplay.RefreshFor(player);
     }
 
-    public static async Task AddSpecificIngredients<TIngredient>(
+    public static Task AddSpecificIngredients<TIngredient>(PlayerChoiceContext choiceContext, Player player, int count)
+        where TIngredient : CardModel => AddSpecificIngredients<TIngredient>(choiceContext, player, count, null);
+
+    internal static async Task AddSpecificIngredients<TIngredient>(
         PlayerChoiceContext choiceContext,
         Player player,
-        int count
+        int count,
+        Action<IReadOnlyList<CardModel>>? present
     ) where TIngredient : CardModel
     {
         if (count <= 0)
@@ -473,17 +519,16 @@ public static class HaaLouLingCookingService
             count,
             player.RunState.Rng.CombatCardGeneration
         ).ToList();
-        await AddGeneratedIngredients(choiceContext, player, cards);
+        await AddGeneratedIngredients(choiceContext, player, cards, present);
     }
 
     private static Task GainBlock(Player player, int amount) =>
         CreatureCmd.GainBlock(player.Creature, amount, ValueProp.Unpowered, null);
 
-    public static async Task DamageRandomEnemy(
-        PlayerChoiceContext choiceContext,
-        Player player,
-        int amount
-    )
+    public static Task DamageRandomEnemy(PlayerChoiceContext choiceContext, Player player, int amount) =>
+        DamageRandomEnemy(choiceContext, player, amount, null);
+
+    internal static async Task DamageRandomEnemy(PlayerChoiceContext choiceContext, Player player, int amount, LingCue? cue)
     {
         var enemies = player.Creature.CombatState?.HittableEnemies;
         if (enemies is not { Count: > 0 })
@@ -494,6 +539,7 @@ public static class HaaLouLingCookingService
         var target = player.RunState.Rng.CombatTargets.NextItem(enemies);
         if (target != null)
         {
+            if (cue.HasValue && amount > 0) LingEffect.Pulse(target, cue.Value);
             await CreatureCmd.Damage(
                 choiceContext,
                 target,
@@ -504,15 +550,16 @@ public static class HaaLouLingCookingService
         }
     }
 
-    public static async Task DamageAllEnemies(
-        PlayerChoiceContext choiceContext,
-        Player player,
-        int amount
-    )
+    public static Task DamageAllEnemies(PlayerChoiceContext choiceContext, Player player, int amount) =>
+        DamageAllEnemies(choiceContext, player, amount, null);
+
+    internal static async Task DamageAllEnemies(PlayerChoiceContext choiceContext, Player player, int amount, LingCue? cue)
     {
         var enemies = player.Creature.CombatState?.HittableEnemies;
         if (enemies is { Count: > 0 })
         {
+            if (cue.HasValue && amount > 0)
+                foreach (var enemy in enemies) LingEffect.Pulse(enemy, cue.Value);
             await CreatureCmd.Damage(
                 choiceContext,
                 enemies,
@@ -748,14 +795,19 @@ public static class HaaLouLingCookingService
         }
     }
 
-    public static async Task StartRandomDish(PlayerChoiceContext context, Player player, CardRarity? rarity, bool forceUpgrade = false)
+    public static Task StartRandomDish(PlayerChoiceContext context, Player player, CardRarity? rarity, bool forceUpgrade = false) =>
+        StartRandomDish(context, player, rarity, forceUpgrade, null);
+
+    internal static async Task StartRandomDish(PlayerChoiceContext context, Player player, CardRarity? rarity, bool forceUpgrade,
+        Action<CookingDishDefinition>? onStarted)
     {
         var upgraded = forceUpgrade || HasPendingDishUpgrade(player);
         var recipes = HaaLouLingCookingRecipes.AvailableFor(player).Where(recipe => CanStartRecipe(player, recipe) &&
             (rarity.HasValue ? recipe.CreatePreviewCard().Rarity == rarity : recipe.CreatePreviewCard().Rarity != CardRarity.Rare) &&
             CanFitRecipe(player, recipe, upgraded)).ToList();
-        if (recipes.Count > 0)
-            await StartWithoutIngredients(context, player, player.RunState.Rng.CombatCardGeneration.NextItem(recipes)!, forceUpgrade);
+        if (recipes.Count == 0) return;
+        var dish = player.RunState.Rng.CombatCardGeneration.NextItem(recipes)!;
+        if (await StartWithoutIngredients(context, player, dish, forceUpgrade)) onStarted?.Invoke(dish);
     }
 
     public static async Task ChangeCookingTurns(PlayerChoiceContext context, Player player, int delta,
@@ -781,6 +833,7 @@ public static class HaaLouLingCookingService
             slots[0].RemainingTurns = 0;
             if (includeRightmost) slots[^1].RemainingTurns = 0;
         }
+        LingEffect.Plate(player, slots.Where(slot => slot.RemainingTurns == 0));
         return FinishReady(context, player);
     }
 
@@ -797,15 +850,20 @@ public static class HaaLouLingCookingService
         NCookingQueueDisplay.RefreshFor(player);
     }
 
-    public static async Task CompleteRandomDishes(PlayerChoiceContext context, Player player, int count,
-        CardRarity? rarity = null, bool upgraded = false)
+    public static Task CompleteRandomDishes(PlayerChoiceContext context, Player player, int count,
+        CardRarity? rarity = null, bool upgraded = false) =>
+        CompleteRandomDishes(context, player, count, rarity, upgraded, null);
+
+    internal static async Task CompleteRandomDishes(PlayerChoiceContext context, Player player, int count,
+        CardRarity? rarity, bool upgraded, Action<CookingDishDefinition>? onCompleted)
     {
         for (var i = 0; i < count && player.Creature.IsAlive; i++)
         {
             var recipes = HaaLouLingCookingRecipes.AvailableFor(player).Where(recipe => CanStartRecipe(player, recipe) &&
                 (rarity.HasValue ? recipe.CreatePreviewCard().Rarity == rarity : recipe.CreatePreviewCard().Rarity != CardRarity.Rare)).ToList();
             if (recipes.Count == 0) return;
-            await CompleteDishImmediately(context, player, player.RunState.Rng.CombatCardGeneration.NextItem(recipes)!, upgraded);
+            var recipe = player.RunState.Rng.CombatCardGeneration.NextItem(recipes)!;
+            if (await CompleteDishImmediately(context, player, recipe, upgraded)) onCompleted?.Invoke(recipe);
         }
     }
 

@@ -16,7 +16,8 @@ public sealed class SaoHuo : HaaLouLingCard
         var copies = ErosionRank == 3 ? 2 : 1;
         var cards = HaaLouLingCookingService.Ingredients(Owner, nonRare: true)
             .SelectMany(card => Enumerable.Range(0, copies).Select(_ => CombatState!.CreateCard(card, Owner)));
-        await HaaLouLingCookingService.AddGeneratedIngredients(context, Owner, cards);
+        await HaaLouLingCookingService.AddGeneratedIngredients(context, Owner, cards,
+            gained => LingEffect.Stock(Owner, LingCue.Market, gained));
     }
 
     protected override void OnUpgrade()

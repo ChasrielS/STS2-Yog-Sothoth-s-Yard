@@ -16,7 +16,10 @@ public sealed class JiHuo : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        LingEffect.Show(Owner.Creature, LingCue.StoveFire);
         await Block(play);
+        if (HaaLouLingCookingService.GetState(Owner).Slots.Count > 0)
+            LingEffect.Show(Owner.Creature, LingCue.Steam);
         await HaaLouLingCookingService.ChangeCookingTurns(context, Owner, -DynamicVars["CookingAdvance"].IntValue);
     }
 

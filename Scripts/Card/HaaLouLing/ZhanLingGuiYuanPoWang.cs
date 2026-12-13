@@ -25,16 +25,25 @@ public sealed class ZhanLingGuiYuanPoWang : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var knife = await SpendAllKnife(context, play);
-        await HaaLouLingFinisherVfx.Anticipate(Owner.Creature, knife, true);
-        var attack = await DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this, play)
+        var spent = await SpendAllKnife(context, play);
+        var primary = play.Target!;
+        var origin = LingEffect.Center(primary);
+        var attack = DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this, play)
             .TargetingAllOpponents(CombatState!)
-            .WithHitVfxNode(target => HaaLouLingFinisherVfx.CreateImpact(target, knife, true, target == play.Target))
-            .WithHitFx(null, null, "blunt_attack.mp3").Execute(context);
+            .WithHitVfxNode(target =>
+            {
+                if (target != primary)
+                {
+                    LingEffect.Send(origin, target, LingCue.Mirror);
+                    return LingEffect.Hit(target, LingCue.MirrorEcho, spent);
+                }
+                return LingEffect.Hit(primary, LingCue.BrokenMirror, spent);
+            });
+        LingEffect.StageAttack(attack, this, primary);
+        await attack.Execute(context);
         var targets = attack.Results.SelectMany(hit => hit).GroupBy(result => result.Receiver)
             .Select(results => (results.Key, (int)results.Sum(result => result.TotalDamage)));
         await HaaLouLingCombatRules.GiveGuiYuanGroup(context, targets, Owner.Creature, this);
-        await HaaLouLingFinisherVfx.ImpactPause(true);
     }
 
     protected override void OnUpgrade()

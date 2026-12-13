@@ -26,7 +26,9 @@ public sealed class XieXiaBaoFu : HaaLouLingCard
         var count = DynamicVars.Cards.IntValue;
         var selected = await CardSelectCmd.FromHand(context, Owner,
             new CardSelectorPrefs(prompt, ErosionRank > 0 ? 0 : count, count), null, this);
-        foreach (var card in selected) await CardCmd.Exhaust(context, card);
+        foreach (var card in selected)
+            if (await CardCmd.Exhaust(context, card) is { success: true })
+                LingEffect.Pulse(Owner.Creature, LingCue.CastOff);
     }
 
     protected override void OnUpgrade()

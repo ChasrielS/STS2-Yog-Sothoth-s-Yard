@@ -236,26 +236,36 @@ zs
   offset: 0, 0
   index: -1
 
-attack_blade.svg
-size: 256,48
+chu_yi.png
+size: 808,768
+format: RGBA8888
 filter: Linear,Linear
 repeat: none
-attack_blade
+tou_jin
   rotate: false
-  xy: 0, 0
-  size: 256, 48
-  orig: 256, 48
+  xy: 8, 8
+  size: 792, 452
+  orig: 792, 452
   offset: 0, 0
   index: -1
-
-attack_blade_glow.svg
-size: 288,128
-filter: Linear,Linear
-repeat: none
-attack_blade_glow
+wei_qun
   rotate: false
-  xy: 0, 0
-  size: 288, 128
-  orig: 288, 128
+  xy: 8, 468
+  size: 356, 292
+  orig: 356, 292
+  offset: 0, 0
+  index: -1
+yao_jie
+  rotate: false
+  xy: 372, 468
+  size: 204, 208
+  orig: 204, 208
+  offset: 0, 0
+  index: -1
+xiao
+  rotate: false
+  xy: 610, 516
+  size: 48, 34
+  orig: 48, 34
   offset: 0, 0
   index: -1

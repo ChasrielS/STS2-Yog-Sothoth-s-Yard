@@ -14,11 +14,15 @@ namespace YogSothothsYard.Scripts;
 
 public static class HaaLouLingCardChoices
 {
-    public static async Task AddCurses(Player player, int count, PileType pile, int erosion = 0)
+    public static Task AddCurses(Player player, int count, PileType pile, int erosion = 0) =>
+        AddCurses(player, count, pile, null, erosion);
+
+    internal static async Task AddCurses(Player player, int count, PileType pile, Action<int>? present, int erosion = 0)
     {
         var cards = Enumerable.Range(0, count).Select(_ => CreateCurse(player, erosion)).ToArray();
         var results = await CardPileCmd.AddGeneratedCardsToCombat(cards, pile, player);
-        CardCmd.PreviewCardPileAdd(results);
+        if (present == null) CardCmd.PreviewCardPileAdd(results);
+        else present(results.Count(result => result.success));
     }
 
     internal static CardModel CreateCurse(Player player, int erosion)
@@ -60,26 +64,29 @@ public static class HaaLouLingCardChoices
 
     public static async Task TransformIngredients(PlayerChoiceContext context, CardModel source, IEnumerable<CardModel> cards)
     {
+        List<CardModel> originals = [], replacements = [];
         foreach (var card in cards.ToList())
         {
             var choices = HaaLouLingCookingService.Ingredients(source.Owner, card.Rarity)
                 .Where(candidate => candidate.Id != card.Id).ToList();
             if (choices.Count == 0) continue;
             await CardPileCmd.RemoveFromCombat(card, false);
-            var generated = HaaLouLingCookingService.GenerateRandomIngredients(source.Owner, choices, 1).ToList();
-            var extra = ShadowRanks.Of(source) switch
+            var extraCopyChance = ShadowRanks.Of(source) switch
             {
-                1 => source.Owner.RunState.Rng.CombatCardGeneration.NextInt(100) < 20,
-                2 => source.Owner.RunState.Rng.CombatCardGeneration.NextInt(100) < 50,
-                3 => true,
-                _ => false
+                1 => 20,
+                2 => 50,
+                3 => 100,
+                _ => 0
             };
-            if (extra && generated.Count > 0)
-            {
-                generated.Add(generated[0].CreateClone());
-            }
-            await HaaLouLingCookingService.AddGeneratedIngredients(context, source.Owner, generated);
+            await HaaLouLingCookingService.AddRandomIngredients(context, source.Owner, choices, 1, extraCopyChance,
+                gained =>
+                {
+                    originals.Add(card);
+                    replacements.AddRange(gained);
+                });
         }
+        if (replacements.Count != 0)
+            LingEffect.Stock(source.Owner, LingCue.Change, replacements, originals: originals);
     }
     public static async Task Retrieve(PlayerChoiceContext context, CardModel source, PileType pile,
         bool skillsOnly = false, int count = 1, PileType destination = PileType.Hand,
@@ -114,7 +121,11 @@ public static class HaaLouLingCardChoices
         var selected = await CardSelectCmd.FromSimpleGrid(context, choices, source.Owner,
             new CardSelectorPrefs(Prompt(source), count));
         foreach (var card in selected)
-            await HaaLouLingCookingService.StartWithoutIngredients(context, source.Owner, HaaLouLingCookingRecipes.Get(card.Id)!,
-                forceUpgrade, advance);
+        {
+            var dish = HaaLouLingCookingRecipes.Get(card.Id)!;
+            var previous = HaaLouLingCookingService.GetState(source.Owner).Slots.Count;
+            if (await HaaLouLingCookingService.StartWithoutIngredients(context, source.Owner, dish, forceUpgrade, advance))
+                LingEffect.Order(source.Owner, dish, LingCue.Menu, previous);
+        }
     }
 }

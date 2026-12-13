@@ -14,7 +14,9 @@ public sealed class QieSi : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await Attack(context, play, DynamicVars["Hits"].IntValue);
+        int stroke = 0;
+        await Attack(context, play, DynamicVars["Hits"].IntValue,
+            hitVfx: target => LingEffect.Hit(target, LingCue.Julienne, stroke: stroke++));
     }
 
     protected override void OnUpgrade()

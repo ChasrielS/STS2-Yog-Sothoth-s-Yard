@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -17,11 +16,12 @@ public sealed class YiDaoLiWei : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var attack = await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!)
-            .WithHitVfxNode(HaaLouLingVerticalCleaveVfx.Create)
-            .WithHitFx(null, null, "blunt_attack.mp3").Execute(context);
+        var impact = LingEffect.Center(play.Target!);
+        LingEffect.Show(play.Target!, LingCue.Windup, behind: true);
+        var attack = await Attack(context, play, hitVfx: target => LingEffect.Hit(target, LingCue.HeavyCut));
         if (attack.Results.SelectMany(hit => hit).Any(result => result.WasTargetKilled))
         {
+            LingEffect.Send(impact, Owner.Creature, LingCue.Reward);
             await Apply<DaoFaJingJinPower>(context, DynamicVars["KnifeLimit"].IntValue);
             await GainKnife(context, DynamicVars["KnifeGain"].IntValue);
         }

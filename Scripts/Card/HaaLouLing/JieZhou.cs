@@ -28,7 +28,9 @@ public sealed class JieZhou : HaaLouLingCard
                 new CardSelectorPrefs(new LocString("cards", Id.Entry + ".selectionScreenPrompt"), DynamicVars.Cards.IntValue),
                 card => card.Type == CardType.Curse)
             : await SelectFromBothPiles(context);
-        foreach (var card in selected) await CardCmd.Exhaust(context, card);
+        foreach (var card in selected)
+            if (await CardCmd.Exhaust(context, card) is { success: true })
+                LingEffect.Pulse(Owner.Creature, LingCue.Cleanse);
     }
 
     private async Task<IEnumerable<CardModel>> SelectFromBothPiles(PlayerChoiceContext context)

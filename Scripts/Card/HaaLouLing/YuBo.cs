@@ -17,9 +17,18 @@ public sealed class YuBo : HaaLouLingCard
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var amount = (int)decimal.Floor(HaaLouLingCombatRules.GuiYuan(play.Target) * (DynamicVars["Ratio"].IntValue / 100m));
-        await Attack(context, play);
-        await HaaLouLingCombatRules.GiveGuiYuanGroup(context,
-            CombatState!.HittableEnemies.Where(target => target != play.Target).Select(target => (target, amount)), Owner.Creature, this);
+        var origin = LingEffect.Center(play.Target!);
+        await Attack(context, play, hitVfx: target =>
+        {
+            origin = LingEffect.Center(target);
+            return LingEffect.Hit(target, LingCue.Splash);
+        });
+        var others = CombatState!.HittableEnemies.Where(target => target != play.Target).ToList();
+        var previous = others.Select(HaaLouLingCombatRules.GuiYuan).ToArray();
+        await HaaLouLingCombatRules.GiveGuiYuanGroup(context, others.Select(target => (target, amount)), Owner.Creature, this);
+        for (int i = 0; i < others.Count; i++)
+            if (HaaLouLingCombatRules.GuiYuan(others[i]) > previous[i])
+                LingEffect.Send(origin, others[i], LingCue.Ripple, i);
     }
 
     protected override void OnUpgrade()

@@ -62,13 +62,14 @@ public class Entry
             (creature, player) => creature.IsAlive && creature.IsPlayer && creature.Player != player);
         var registry = ModCardPileRegistry.For(ModId);
         RitsuLibFramework.EnsureGodotScriptsRegistered(assembly, Logger);
-        VirtualFmodEventRegistry.RegisterOneShots(new Dictionary<string, string>
-        {
-            [HaaLouLingTransitionSfx] = "res://audio/sfx/haa_lou_ling/character_transition.wav"
-        }, busPath: FmodStudioRouting.SfxBus);
+        VirtualFmodEventRegistry.RegisterOneShot(HaaLouLingTransitionSfx,
+            "res://audio/sfx/haa_lou_ling/character_transition.wav", busPath: FmodStudioRouting.SfxBus);
         ModTypeDiscoveryHub.RegisterModAssembly(ModId, assembly);
         YardStory.RegisterTimelineLayout();
         CookingMenuPreferences.Register();
+        HaaLouLingCharacterSelectBg.Register();
+        YardGalleryMusic.Register();
+        TaskHelper.RunSafely(Task.Run(LingPainting.Prepare));
         ShadowModule.Register();
         ModUnlockRegistry.For(ModId).RegisterPostRunRule(PostRunEpochUnlockRule.Create(
             XunRenQiChengEpoch.EpochId,
@@ -207,7 +208,7 @@ public class Entry
             FindFoodPileButton() != null) CookingRecipeScreen.ShowForLocalPlayer();
     }
 
-    private static NModCardPileButton? FindFoodPileButton()
+    internal static NModCardPileButton? FindFoodPileButton()
     {
         if (!CombatManager.Instance.IsInProgress) return null;
         var screen = ActiveScreenContext.Instance.GetCurrentScreen() as Godot.Node;

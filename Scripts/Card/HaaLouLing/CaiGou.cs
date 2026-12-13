@@ -15,7 +15,8 @@ public sealed class CaiGou : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, DynamicVars.Cards.IntValue, nonRare: true);
+        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, DynamicVars.Cards.IntValue, nonRare: true,
+            present: cards => LingEffect.Stock(Owner, LingCue.Shopping, cards));
     }
 
     protected override void OnUpgrade()

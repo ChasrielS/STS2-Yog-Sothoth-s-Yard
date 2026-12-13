@@ -29,6 +29,13 @@ public sealed class MianYiPower : EnemyTurnProtectionPower
     public override string? CustomIconPath => "res://images/powers/mian_yi_power_icon.png";
     public override string? CustomBigIconPath => "res://images/powers/mian_yi_power.png";
     public override PowerStackType StackType => PowerStackType.Single;
+    public override Task BeforeDamageReceived(PlayerChoiceContext context, Creature target, decimal amount,
+        ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        if (IsEnemyAttack(target, props, dealer))
+            LingEffect.GuardHit(target, LingCue.FamilyGuard, dealer!);
+        return Task.CompletedTask;
+    }
     public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
         IsEnemyAttack(target, props, dealer) ? 0 : decimal.MaxValue;
 }
@@ -48,8 +55,13 @@ public abstract class YuanYangFengHuanBasePower : EnemyTurnProtectionPower
     }
 
     // Keep the enemy's damage per hit, without applying the player's attack modifiers.
-    protected Task Reflect(PlayerChoiceContext context, Creature attacker) =>
-        CreatureCmd.Damage(context, attacker, _baseDamage, ValueProp.Move, null, null, null);
+    protected async Task Reflect(PlayerChoiceContext context, Creature attacker, bool spendCharge = false)
+    {
+        var contact = LingEffect.GuardHit(Owner, LingCue.CounterGuard, attacker);
+        LingEffect.Send(contact, attacker, LingCue.Riposte);
+        if (spendCharge) await PowerCmd.Decrement(this);
+        await CreatureCmd.Damage(context, attacker, _baseDamage, ValueProp.Move, null, null, null);
+    }
 }
 
 [RegisterPower]
@@ -63,8 +75,7 @@ public sealed class YuanYangFengHuanPower : YuanYangFengHuanBasePower
         if (!IsEnemyAttack(target, props, dealer) || Owner.HasPower<MianYiPower>() ||
             Owner.GetPower<YuanYangFengHuanIntentPower>()?.Covers(dealer) == true) return;
         Flash();
-        await PowerCmd.Decrement(this);
-        await Reflect(context, dealer!);
+        await Reflect(context, dealer!, spendCharge: true);
     }
 }
 

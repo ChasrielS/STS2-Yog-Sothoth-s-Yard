@@ -21,8 +21,10 @@ public sealed class JiuDiQuCai : HaaLouLingCard
     {
         await Block(play);
         var cards = PileType.Hand.GetPile(Owner).Cards.ToList();
+        var hand = LingEffect.CollectHand(Owner, cards);
         await CardPileCmd.RemoveFromCombat(cards, false);
-        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, cards.Count * DynamicVars.Cards.IntValue);
+        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, cards.Count * DynamicVars.Cards.IntValue,
+            present: gained => LingEffect.Exchange(Owner.Creature, hand, gained));
     }
 
     protected override void OnUpgrade()

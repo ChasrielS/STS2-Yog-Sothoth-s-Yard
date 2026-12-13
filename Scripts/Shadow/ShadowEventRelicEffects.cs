@@ -72,7 +72,7 @@ public sealed class ShadowBootPatch : IPatchMethod
     public static string PatchId => "yog_sothoths_yard_shadow_boot";
     public static ModPatchTarget[] GetTargets() =>
         [new(typeof(TheBoot), nameof(TheBoot.ModifyHpLostAfterOstyLate),
-            [typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel)])];
+            [typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel), typeof(DamagePreviewTiming)])];
 
     public static void Postfix(TheBoot __instance, decimal amount, ref decimal __result)
     {

@@ -41,7 +41,10 @@ public static class HaaLouLingCombatRules
         if (overflow > 0 && creature.GetPower<TuPoPingJingPower>() is { Amount: > 0 } breakthrough)
         {
             breakthrough.FlashEffect();
+            var oldLimit = KnifeLimit(player);
             await PowerCmd.Apply<DaoFaJingJinPower>(context, creature, overflow * (decimal)breakthrough.Amount, creature, source);
+            var increase = KnifeLimit(player) - oldLimit;
+            if (increase > 0) LingEffect.Show(creature, LingCue.SteelBurst, increase);
         }
     }
 
@@ -99,14 +102,18 @@ public static class HaaLouLingCombatRules
         finally { GuiYuanTransferTarget.Value = previous; }
     }
 
-    public static async Task GiveGuiYuan(PlayerChoiceContext context, Creature target, int amount, Creature giver, CardModel? source = null)
+    public static Task GiveGuiYuan(PlayerChoiceContext context, Creature target, int amount, Creature giver, CardModel? source = null) =>
+        GiveGuiYuanPulse(context, target, amount, giver, source, false);
+
+    internal static async Task GiveGuiYuanPulse(PlayerChoiceContext context, Creature target, int amount, Creature giver,
+        CardModel? source, bool repeat)
     {
         if (amount <= 0 || !target.IsAlive) return;
         var enhanced = giver.CombatState!.Players.Any(player => player.GetRelic<DaNuoGuiMian>() != null);
         var existing = target.Powers.OfType<GuiYuanBasePower>().FirstOrDefault();
         if (existing != null)
         {
-            await PowerCmd.ModifyAmount(context, existing, amount, giver, source);
+            await PowerCmd.ModifyAmount(context, existing, amount, giver, source, silent: repeat);
             return;
         }
         if (enhanced) await PowerCmd.Apply<GuiYuanPlusPower>(context, target, amount, giver, source);

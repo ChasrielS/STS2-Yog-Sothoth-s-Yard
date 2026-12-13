@@ -12,29 +12,12 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
-using STS2RitsuLib.Scaffolding.Content;
 using YogSothothsYard.Scripts.Cooking;
 
 namespace YogSothothsYard.Scripts;
 
-public abstract class RareDishPower : DishPower
-{
-    protected abstract string IconFileName { get; }
-
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string? CustomIconPath => $"res://images/powers/{IconFileName}_power_icon.png";
-    public override string? CustomBigIconPath => $"res://images/powers/{IconFileName}_power.png";
-
-}
-
-public abstract class SingleRareDishPower : RareDishPower
-{
-    public override PowerStackType StackType => PowerStackType.Single;
-}
-
 [RegisterPower]
-public sealed class YangWangXingKongPower : RareDishPower
+public sealed class YangWangXingKongPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromPower<PoisonPower>()];
     protected override string IconFileName => "yang_wang_xing_kong";
@@ -56,6 +39,7 @@ public sealed class YangWangXingKongPower : RareDishPower
                 continue;
             }
 
+            LingEffect.Pulse(target, LingCue.FallingStar);
             await HaaLouLingCookingService.ApplyDishPoison(
                 choiceContext,
                 target,
@@ -67,7 +51,7 @@ public sealed class YangWangXingKongPower : RareDishPower
 }
 
 [RegisterPower]
-public sealed class ZhangYuWanZiPower : RareDishPower
+public sealed class ZhangYuWanZiPower : DishPower
 {
     protected override string IconFileName => "zhang_yu_wan_zi";
     public override LocString Description
@@ -83,13 +67,13 @@ public sealed class ZhangYuWanZiPower : RareDishPower
 }
 
 [RegisterPower]
-public sealed class BaoZaiFanPower : RareDishPower
+public sealed class BaoZaiFanPower : DishPower
 {
     protected override string IconFileName => "bao_zai_fan";
 }
 
 [RegisterPower]
-public sealed class ShengYanPower : RareDishPower
+public sealed class ShengYanPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips
     {
@@ -126,6 +110,7 @@ public sealed class ShengYanPower : RareDishPower
 
     protected override async Task OnTurnStart(Player player, PlayerChoiceContext choiceContext, ICombatState combatState, int amount)
     {
+        LingEffect.SeasonEnemies(player, LingCue.BrineWake);
         await HaaLouLingCookingService.ApplyPowerToEnemies<WeakPower>(
             choiceContext,
             player,
@@ -157,7 +142,7 @@ public sealed class ShengYanPower : RareDishPower
 }
 
 [RegisterPower]
-public sealed class MaoXueWangPower : RareDishPower
+public sealed class MaoXueWangPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.Static(StaticHoverTip.Block)];
     protected override string IconFileName => "mao_xue_wang";
@@ -178,13 +163,13 @@ public sealed class MaoXueWangPower : RareDishPower
         await HaaLouLingCookingService.DamageRandomEnemy(
             new ThrowingPlayerChoiceContext(),
             Owner.Player,
-            (int)amount * Amount
+            (int)amount * Amount, LingCue.HotSplash
         );
     }
 }
 
 [RegisterPower]
-public sealed class KaiShuiBaiCaiPower : SingleRareDishPower
+public sealed class KaiShuiBaiCaiPower : SingleDishPower
 {
     protected override string IconFileName => "kai_shui_bai_cai";
 
@@ -210,7 +195,7 @@ public sealed class KaiShuiBaiCaiPower : SingleRareDishPower
 }
 
 [RegisterPower]
-public sealed class ShenQianTangFenPower : RareDishPower
+public sealed class ShenQianTangFenPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromPower<PlatingPower>()];
     protected override string IconFileName => "shen_qian_tang_fen";
@@ -219,12 +204,13 @@ public sealed class ShenQianTangFenPower : RareDishPower
 
     protected override async Task OnTurnStart(Player player, PlayerChoiceContext choiceContext, ICombatState combatState, int amount)
     {
+        LingEffect.Pulse(player.Creature, LingCue.PearlScale);
         await HaaLouLingCookingService.ApplyDishPlating(choiceContext, player, amount);
     }
 }
 
 [RegisterPower]
-public sealed class PenCaiPower : RareDishPower
+public sealed class PenCaiPower : DishPower
 {
     protected override string IconFileName => "pen_cai";
     public override LocString Description
@@ -239,7 +225,7 @@ public sealed class PenCaiPower : RareDishPower
 }
 
 [RegisterPower]
-public sealed class MoYuBaoPower : SingleRareDishPower
+public sealed class MoYuBaoPower : SingleDishPower
 {
     protected override string IconFileName => "mo_yu_bao";
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>

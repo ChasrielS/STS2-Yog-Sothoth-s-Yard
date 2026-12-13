@@ -21,9 +21,20 @@ public sealed class ZhanDuanEYuan : HaaLouLingCard
         var curses = new[] { PileType.Hand, PileType.Draw, PileType.Discard }
             .SelectMany(pile => pile.GetPile(Owner).Cards).Where(card => card.Type == CardType.Curse).ToList();
         var hits = 0;
+        LingEffect? threads = null;
         foreach (var card in curses)
-            if (await CardCmd.Exhaust(context, card) != null) hits++;
-        if (hits > 0) await Attack(context, play, hits, random: true);
+        {
+            if (await CardCmd.Exhaust(context, card) == null) continue;
+            if (hits == 0 && curses.Count > 1 && Owner.Character is HaaLouLing)
+                await CreatureCmd.TriggerAnim(Owner.Creature, "Recall", 0f);
+            threads = LingEffect.Tie(threads, Owner.Creature);
+            hits++;
+        }
+        if (hits == 0) return;
+        threads?.CutLoose();
+        int stroke = 0;
+        await Attack(context, play, hits, random: true,
+            hitVfx: target => LingEffect.Hit(target, LingCue.CurseKnot, stroke: stroke++));
     }
 
     protected override void OnUpgrade()

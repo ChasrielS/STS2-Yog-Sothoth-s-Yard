@@ -19,7 +19,8 @@ public sealed class GuShenDeEnHui : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await HaaLouLingCookingService.AddSpecificIngredients<YuanGuXinXiSu>(context, Owner, DynamicVars.Cards.IntValue);
+        await HaaLouLingCookingService.AddSpecificIngredients<YuanGuXinXiSu>(context, Owner, DynamicVars.Cards.IntValue,
+            cards => LingEffect.Stock(Owner, LingCue.Ancient, cards));
         await CardPileCmd.Draw(context, DynamicVars["Draw"].IntValue, Owner);
     }
 

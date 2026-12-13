@@ -75,6 +75,7 @@ public sealed class YiZhouWeiYinPower : HaaLouLingPower
         if (_triggeredThisTurn || card.Owner.Creature != Owner || card.Type != CardType.Curse) return;
         _triggeredThisTurn = true;
         Flash();
+        LingEffect.Show(Owner, LingCue.PullCard, Amount);
         if (DiscardCurse && card.Pile?.Type == PileType.Hand)
             await CardCmd.Discard(context, card);
         await CardPileCmd.Draw(context, Amount, Owner.Player!);
@@ -103,14 +104,19 @@ public abstract class ZhuanHuoWeiFuBasePower : HaaLouLingPower
         {
             case 0:
                 await HaaLouLingCookingService.CompleteRandomDishes(context, player, Amount * reward.Dishes,
-                    reward.Rarity, reward.Upgraded);
+                    reward.Rarity, reward.Upgraded, recipe =>
+                        LingEffect.Fortune(Owner, LingCue.FortuneDish, recipe.SlotTexturePath));
                 break;
             case 1:
+                var before = (HaaLouLingCombatRules.Knife(player), HaaLouLingCombatRules.KnifeLimit(player));
                 if (reward.KnifeLimit > 0) await PowerCmd.Apply<DaoFaJingJinPower>(context, Owner, Amount * reward.KnifeLimit, Owner, null);
                 await HaaLouLingCombatRules.GainKnife(context, player, Amount * reward.KnifeGain);
+                if (before != (HaaLouLingCombatRules.Knife(player), HaaLouLingCombatRules.KnifeLimit(player)))
+                    LingEffect.Fortune(Owner, LingCue.FortuneKnife);
                 break;
             case 2:
                 await PlayerCmd.GainEnergy(Amount * reward.Energy, player);
+                LingEffect.Fortune(Owner, LingCue.FortuneEnergy);
                 if (reward.Draw > 0) await CardPileCmd.Draw(context, Amount * reward.Draw, player);
                 break;
         }
@@ -207,7 +213,8 @@ public sealed class SheZhangPower : HaaLouLingPower
         var missing = Math.Max(0, card.EnergyCost.GetWithModifiers(CostModifiers.All) - amount);
         if (missing <= 0) return;
         Flash();
-        await HaaLouLingCardChoices.AddCurses(Owner.Player!, missing, DiscardPile ? PileType.Discard : PileType.Draw);
+        await HaaLouLingCardChoices.AddCurses(Owner.Player!, missing, DiscardPile ? PileType.Discard : PileType.Draw,
+            present: count => LingEffect.Debt(Owner, count, DiscardPile));
     }
 }
 

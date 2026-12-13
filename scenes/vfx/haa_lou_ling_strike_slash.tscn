@@ -1,17 +1,6 @@
-[gd_scene load_steps=5 format=3 uid="uid://bk8w4l1ql7h2i"]
+[gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://Scripts/Vfx/HaaLouLingStrikeSlashVfx.cs" id="1_script"]
-[ext_resource type="Texture2D" path="res://images/vfx/haa_lou_ling/strike_slash.png" id="2_slash"]
-[ext_resource type="Shader" path="res://shaders/vfx/haa_lou_ling_strike_slash.gdshader" id="3_shader"]
+[ext_resource type="Script" path="res://Scripts/Vfx/LingEffect.cs" id="1_impact"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_slash"]
-shader = ExtResource("3_shader")
-
-[node name="HaaLouLingStrikeSlashVfx" type="Node2D"]
-script = ExtResource("1_script")
-
-[node name="SlashSprite" type="Sprite2D" parent="."]
-z_index = 20
-material = SubResource("ShaderMaterial_slash")
-centered = true
-texture = ExtResource("2_slash")
+[node name="SpiritStrike" type="Node2D"]
+script = ExtResource("1_impact")

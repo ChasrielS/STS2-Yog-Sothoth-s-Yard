@@ -33,7 +33,11 @@ public sealed class QiChengZhuanHe : HaaLouLingCard
         foreach (var card in cards)
             if (ErosionRank > 0) ShadowRanks.Set(card, ErosionRank);
         var added = await CardPileCmd.AddGeneratedCardsToCombat(cards, PileType.Hand, Owner);
-        CardCmd.PreviewCardPileAdd(added);
+        var shown = added.Where(result => result.success).ToArray();
+        if (shown.Length == 0) return;
+        LingEffect.Show(Owner.Creature, LingCue.Forms);
+        for (int i = 0; i < shown.Length; i++)
+            LingEffect.Reveal(shown[i].cardAdded, i, shown.Length);
     }
 
     protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);

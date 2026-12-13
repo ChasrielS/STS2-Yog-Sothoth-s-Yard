@@ -20,10 +20,17 @@ public sealed class DuoXian : HaaLouLingCard
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var hits = (int)((CalculatedVar)DynamicVars["CalculatedHits"]).Calculate(play.Target);
-        await Attack(context, play);
+        var stroke = 0;
+        await Attack(context, play, hitVfx: Hit);
+        Godot.Node2D? Hit(MegaCrit.Sts2.Core.Entities.Creatures.Creature target) =>
+            LingEffect.Hit(target, LingCue.Mince, stroke: stroke++);
         if (hits > 0)
-            await DamageCmd.Attack(DynamicVars.ExtraDamage.BaseValue).FromCard(this, play).Targeting(play.Target!)
-                .WithHitCount(hits).WithHitVfxNode(HaaLouLingStrikeSlashVfx.Create).Execute(context);
+        {
+            var extra = DamageCmd.Attack(DynamicVars.ExtraDamage.BaseValue).FromCard(this, play)
+                .Targeting(play.Target!).WithHitCount(hits).WithHitVfxNode(Hit);
+            LingEffect.StageAttack(extra, this, play.Target, followUp: true);
+            await extra.Execute(context);
+        }
     }
 
     protected override void OnUpgrade() => DynamicVars.ExtraDamage.UpgradeValueBy(1);

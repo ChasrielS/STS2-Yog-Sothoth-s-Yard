@@ -25,7 +25,8 @@ public sealed class ZhaoDanBeiLiao : HaaLouLingCard
             new CardSelectorPrefs(prompt, DynamicVars["Amount"].IntValue));
         var copies = DynamicVars["IngredientCopies"].IntValue;
         await HaaLouLingCookingService.AddGeneratedIngredients(context, Owner, selected
-            .SelectMany(card => Enumerable.Range(0, copies).Select(index => index == 0 ? card : card.CreateClone())));
+            .SelectMany(card => Enumerable.Range(0, copies).Select(index => index == 0 ? card : card.CreateClone())),
+            cards => LingEffect.Stock(Owner, LingCue.Restock, cards));
     }
 
     protected override void OnUpgrade()

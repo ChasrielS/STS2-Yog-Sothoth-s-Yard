@@ -17,7 +17,9 @@ public sealed class MangErBuLuan : HaaLouLingCard
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CardPileCmd.Draw(context, DynamicVars.Cards.IntValue, Owner);
-        await PlayerCmd.GainEnergy(HaaLouLingCookingService.GetState(Owner).Slots.Count * DynamicVars.Energy.IntValue, Owner);
+        var slots = HaaLouLingCookingService.GetState(Owner).Slots;
+        LingEffect.Busy(Owner, slots);
+        await PlayerCmd.GainEnergy(slots.Count * DynamicVars.Energy.IntValue, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);

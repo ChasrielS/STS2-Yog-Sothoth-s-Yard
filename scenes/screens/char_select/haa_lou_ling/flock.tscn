@@ -1,0 +1,15 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/UI/Gallery/LingPainting.cs" id="1"]
+[ext_resource type="Texture2D" path="res://images/screens/char_select/haa_lou_ling/xue_yan.png" id="2"]
+[ext_resource type="Shader" path="res://shaders/gallery/flock.gdshader" id="3"]
+
+[ext_resource type="AudioStream" path="res://audio/sfx/haa_lou_ling/gallery/xue_feng.ogg" id="5"]
+
+[node name="Flock" type="Control"]
+mouse_filter = 2
+script = ExtResource("1")
+Scene = 2
+Original = ExtResource("2")
+Weather = ExtResource("3")
+Ambience = ExtResource("5")

@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Scaffolding.Content;
@@ -10,6 +11,12 @@ namespace YogSothothsYard.Scripts;
 
 public abstract class DishPower : ModPowerTemplate
 {
+    protected abstract string IconFileName { get; }
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override string CustomIconPath => $"res://images/powers/{IconFileName}_power_icon.png";
+    public override string CustomBigIconPath => $"res://images/powers/{IconFileName}_power.png";
+
     public void FlashEffect() => Flash();
     protected virtual bool HasTurnStartEffect => false;
     private int _lastTurn;
@@ -46,4 +53,9 @@ public abstract class DishPower : ModPowerTemplate
         }
         return Task.CompletedTask;
     }
+}
+
+public abstract class SingleDishPower : DishPower
+{
+    public override PowerStackType StackType => PowerStackType.Single;
 }

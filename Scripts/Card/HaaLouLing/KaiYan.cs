@@ -18,7 +18,14 @@ public sealed class KaiYan : HaaLouLingCard
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var count = ResolveEnergyXValue() + DynamicVars["Amount"].IntValue;
-        await HaaLouLingCookingService.CompleteRandomDishes(context, Owner, count, CardRarity.Uncommon);
+        if (count <= 0) return;
+        var basket = LingEffect.OpenBasket(Owner.Creature);
+        try
+        {
+            await HaaLouLingCookingService.CompleteRandomDishes(context, Owner, count, CardRarity.Uncommon, false,
+                recipe => basket?.Serve(recipe.SlotTexturePath));
+        }
+        finally { basket?.CloseBasket(); }
     }
 
     protected override void OnUpgrade()

@@ -167,8 +167,8 @@ internal static class ShadowRelicRules
         [(typeof(ForgottenSoul), 3)] = new(1, nameof(ForgottenSoul.AfterCardExhausted), [("Damage", 2m)]),
         [(typeof(HistoryCourse), 2)] = new(1, null),
         [(typeof(HistoryCourse), 3)] = new(2, null),
-        [(typeof(Pendulum), 2)] = new(1, "AfterModifyingHandDraw", [("Turns", 2m), ("Cards", 1m)]),
-        [(typeof(Pendulum), 3)] = new(2, "AfterModifyingHandDraw", [("Turns", 3m), ("Cards", 2m)]),
+        [(typeof(Pendulum), 2)] = new(1, nameof(Pendulum.BeforeHandDraw), [("Turns", 2m), ("Cards", 1m)]),
+        [(typeof(Pendulum), 3)] = new(2, nameof(Pendulum.BeforeHandDraw), [("Turns", 3m), ("Cards", 2m)]),
         [(typeof(BagOfMarbles), 3)] = new(5, "Start", [("VulnerablePower", 2m)]),
         [(typeof(Lantern), 3)] = new(5, "Start", [("Energy", 2m)]),
         [(typeof(JuzuBracelet), 2)] = new(3, "Unknown"),
@@ -345,13 +345,13 @@ internal static class ShadowRelicRules
             Activations.GetValue(relic, static _ => new Activation()).Count++;
     }
 
-    internal static async Task FinishActivation(Task original, RelicModel relic, int flashes)
+    internal static async Task FinishActivation(Task original, RelicModel relic, int flashes, PlayerChoiceContext? context)
     {
         await original;
         if (FlashCount(relic) <= flashes || !TryGet(relic, out var rule)) return;
         if (relic is ChosenCheese)
             await CreatureCmd.Heal(relic.Owner.Creature, ShadowRanks.Of(relic) == 1 ? 1m : 2m);
-        await Charge(relic, rule.Amount * (FlashCount(relic) - flashes));
+        await Charge(relic, rule.Amount * (FlashCount(relic) - flashes), context);
     }
 
     internal static async Task Charge(RelicModel relic, int amount, PlayerChoiceContext? context = null)
@@ -405,10 +405,10 @@ public sealed class ShadowRelicActivationPatch : IPatchMethod
 
     public static void Prefix(RelicModel __instance, out int __state) => __state = ShadowRelicRules.FlashCount(__instance);
 
-    public static void Postfix(RelicModel __instance, MethodBase __originalMethod, int __state, ref Task __result)
+    public static void Postfix(RelicModel __instance, MethodBase __originalMethod, object[] __args, int __state, ref Task __result)
     {
         if (ShadowRelicRules.TryGet(__instance, out var rule) && rule.Trigger == __originalMethod.Name)
-            __result = ShadowRelicRules.FinishActivation(__result, __instance, __state);
+            __result = ShadowRelicRules.FinishActivation(__result, __instance, __state, __args.OfType<PlayerChoiceContext>().FirstOrDefault());
     }
 }
 

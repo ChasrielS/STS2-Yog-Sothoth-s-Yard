@@ -24,7 +24,11 @@ public sealed class DaBaShou : HaaLouLingCard
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var count = await SpendAllKnife(context, play);
-        await PowerCmd.Apply<VigorPower>(context, play.Target!, count * DynamicVars["Amount"].IntValue, Owner.Creature, this);
+        var target = play.Target!;
+        var before = target.GetPowerAmount<VigorPower>();
+        await PowerCmd.Apply<VigorPower>(context, target, count * DynamicVars["Amount"].IntValue, Owner.Creature, this);
+        if (target.GetPowerAmount<VigorPower>() > before)
+            LingEffect.Send(LingEffect.Hand(Owner.Creature), target, LingCue.Vigor, count);
     }
 
     protected override void OnUpgrade()

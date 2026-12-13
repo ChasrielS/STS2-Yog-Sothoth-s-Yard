@@ -15,6 +15,7 @@ public sealed class TuPoPingJing : HaaLouLingCard
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await Apply<TuPoPingJingPower>(context, 1);
+        if (Owner.Creature.HasPower<TuPoPingJingPower>()) LingEffect.Show(Owner.Creature, LingCue.SteelBind);
         await GainKnife(context, DynamicVars["Amount"].IntValue);
     }
 

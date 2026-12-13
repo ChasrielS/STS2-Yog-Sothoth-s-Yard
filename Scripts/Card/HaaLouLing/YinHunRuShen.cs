@@ -19,11 +19,18 @@ public sealed class YinHunRuShen : HaaLouLingCard
         var target = play.Target!;
         var amount = HaaLouLingCombatRules.GuiYuan(target);
         if (amount <= 0) return;
+        var origin = LingEffect.Center(target);
+        await LingEffect.Gesture(Owner, "Recall", 0f);
+        LingEffect.Show(target, LingCue.Gather);
         await CreatureCmd.Damage(context, target, amount, ValueProp.Unblockable | ValueProp.Unpowered, this, play);
         var recipient = ErosionRank == 3 ? FindRecipient(target) : Owner.Creature;
         await HaaLouLingCombatRules.RemoveGuiYuan(target);
         if (recipient != null)
+        {
+            if (recipient.IsAlive && !recipient.HasPower<KaiShuiBaiCaiPower>())
+                LingEffect.Send(origin, recipient, LingCue.Soul);
             await HaaLouLingCombatRules.ReceiveTransferredGuiYuan(context, recipient, amount, this);
+        }
     }
 
     private Creature? FindRecipient(Creature original)

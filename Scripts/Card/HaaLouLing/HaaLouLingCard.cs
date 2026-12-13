@@ -1,3 +1,5 @@
+using Godot;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -36,12 +38,14 @@ public abstract class HaaLouLingCard : ModCardTemplate
         }
     }
     protected async Task<AttackCommand> Attack(PlayerChoiceContext context, CardPlay play, int hits = 1,
-        bool random = false, bool calculated = false)
+        bool random = false, bool calculated = false, Func<Creature, Node2D?>? hitVfx = null)
     {
         var command = calculated
             ? DamageCmd.Attack(DynamicVars.CalculatedDamage)
             : DamageCmd.Attack(DynamicVars.Damage.BaseValue);
-        command.FromCard(this, play).WithHitCount(hits).WithHitVfxNode(HaaLouLingStrikeSlashVfx.Create);
+        command.FromCard(this, play).WithHitCount(hits)
+            .WithHitVfxNode(hitVfx ?? (target => LingEffect.CardHit(this, command, target)));
+        LingEffect.StageAttack(command, this, play.Target);
         if (random) command.TargetingRandomOpponents(CombatState!, true);
         else if (TargetType == TargetType.AllEnemies) command.TargetingAllOpponents(CombatState!);
         else command.Targeting(play.Target!);

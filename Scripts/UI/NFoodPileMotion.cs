@@ -1,5 +1,7 @@
 using Godot;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Runs;
 using STS2RitsuLib.CardPiles.Nodes;
 using STS2RitsuLib.Scaffolding.Godot.NodeAttachments;
 
@@ -24,6 +26,12 @@ public partial class NFoodPileMotion : Node
     {
         if (_food == null)
         {
+            if (LocalContext.GetMe(RunManager.Instance.DebugOnlyGetState()) is not { } player) return;
+            if (player.Character is not HaaLouLing)
+            {
+                SetProcess(false);
+                return;
+            }
             var food = _piles.GetChildren().OfType<NModCardPileButton>()
                 .FirstOrDefault(button => button.Definition?.PileType == Entry.FoodPile && button.Visible);
             if (food == null) return;

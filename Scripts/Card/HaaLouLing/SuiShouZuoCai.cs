@@ -21,6 +21,10 @@ public sealed class SuiShouZuoCai : HaaLouLingCard
         var upgraded = ErosionRank == 3 || ErosionRank == 2 && IsUpgraded;
         var count = ErosionRank == 3 && IsUpgraded ? 2 : 1;
         for (var i = 0; i < count; i++)
-            await HaaLouLingCookingService.StartRandomDish(context, Owner, rarity, upgraded);
+        {
+            var previous = HaaLouLingCookingService.GetState(Owner).Slots.Count;
+            await HaaLouLingCookingService.StartRandomDish(context, Owner, rarity, upgraded,
+                dish => LingEffect.Order(Owner, dish, LingCue.QuickDish, previous));
+        }
     }
 }

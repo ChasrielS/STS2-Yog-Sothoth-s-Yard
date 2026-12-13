@@ -17,7 +17,11 @@ public sealed class DaCan : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        foreach (var player in CombatState!.Players.Where(player => player.Creature.IsAlive)) await CreatureCmd.Heal(player.Creature, DynamicVars["Amount"].IntValue);
+        foreach (var player in CombatState!.Players.Where(player => player.Creature.IsAlive))
+        {
+            LingEffect.Dine(Owner.Creature, player.Creature);
+            await CreatureCmd.Heal(player.Creature, DynamicVars["Amount"].IntValue);
+        }
     }
 
     protected override void OnUpgrade()

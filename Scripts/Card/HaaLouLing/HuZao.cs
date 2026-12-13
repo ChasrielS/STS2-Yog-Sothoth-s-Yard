@@ -16,8 +16,10 @@ public sealed class HuZao : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        var stove = LingEffect.Show(Owner.Creature, LingCue.ProtectStove);
         await Block(play);
-        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, DynamicVars.Cards.IntValue, CardRarity.Common);
+        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, DynamicVars.Cards.IntValue, CardRarity.Common,
+            present: cards => LingEffect.Stock(Owner, LingCue.ProtectStove, cards, stove));
     }
 
     protected override void OnUpgrade()

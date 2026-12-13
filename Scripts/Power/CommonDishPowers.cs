@@ -1,36 +1,23 @@
-using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using STS2RitsuLib.Interop.AutoRegistration;
-using STS2RitsuLib.Scaffolding.Content;
 
 namespace YogSothothsYard.Scripts;
 
-public abstract class CommonDishPower : DishPower
-{
-    protected abstract string IconFileName { get; }
-
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string? CustomIconPath => $"res://images/powers/{IconFileName}_power_icon.png";
-    public override string? CustomBigIconPath => $"res://images/powers/{IconFileName}_power.png";
-
-}
-
 [RegisterPower]
-public sealed class ChangFenPower : CommonDishPower
+public sealed class ChangFenPower : DishPower
 {
     protected override string IconFileName => "chang_fen";
 }
 
 [RegisterPower]
-public sealed class ChaoHeFenPower : CommonDishPower
+public sealed class ChaoHeFenPower : DishPower
 {
     protected override string IconFileName => "chao_he_fen";
 }
 
 [RegisterPower]
-public sealed class SuShiLengPanPower : CommonDishPower
+public sealed class SuShiLengPanPower : DishPower
 {
     protected override string IconFileName => "su_shi_leng_pan";
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -38,21 +25,21 @@ public sealed class SuShiLengPanPower : CommonDishPower
 }
 
 [RegisterPower]
-public sealed class BoBoJiPower : CommonDishPower
+public sealed class BoBoJiPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<JiRou>()];
     protected override string IconFileName => "bo_bo_ji";
 }
 
 [RegisterPower]
-public sealed class XueHuaJiNaoPower : CommonDishPower
+public sealed class XueHuaJiNaoPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<JiRou>()];
     protected override string IconFileName => "xue_hua_ji_nao";
 }
 
 [RegisterPower]
-public sealed class MaYiShangShuPower : CommonDishPower
+public sealed class MaYiShangShuPower : DishPower
 {
     protected override string IconFileName => "ma_yi_shang_shu";
 }

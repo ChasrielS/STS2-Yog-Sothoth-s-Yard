@@ -2,7 +2,6 @@ using Godot;
 using MegaCrit.Sts2.Core.Animation;
 using MegaCrit.Sts2.Core.Bindings.MegaSpine;
 using MegaCrit.Sts2.Core.Entities.Characters;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -76,26 +75,43 @@ public sealed class HaaLouLing : ModCharacterTemplate<HaaLouLingCardPool, HaaLou
 
     public override float AttackAnimDelay => 0.15f;
     public override float CastAnimDelay => 0.25f;
+    protected override IEnumerable<string> ExtraAssetPaths => base.ExtraAssetPaths
+        .Concat([LingEffect.PropsPath, LingEffect.SpiritsPath, LingEffect.PantryPath]);
 
-    protected override NCreatureVisuals? TryCreateCreatureVisuals() =>
-        RitsuGodotNodeFactories.CreateFromScenePath<NCreatureVisuals>(AssetProfile.Scenes!.VisualsPath!);
+    protected override NCreatureVisuals? TryCreateCreatureVisuals()
+    {
+        var visuals = RitsuGodotNodeFactories.CreateFromScenePath<NCreatureVisuals>(AssetProfile.Scenes!.VisualsPath!);
+        visuals?.AddChild(new LingWardrobe());
+        return visuals;
+    }
 
     protected override IEnumerable<CardModel> LocalStartingDeck =>
         Enumerable.Repeat<CardModel>(ModelDb.Card<StrikeHaaLouLing>(), 4)
             .Concat(Enumerable.Repeat<CardModel>(ModelDb.Card<DefendHaaLouLing>(), 4))
             .Concat([ModelDb.Card<FindFood>(), ModelDb.Card<ZhanLingGuiYuan>()]);
 
-    public override CreatureAnimator GenerateAnimator(MegaSprite controller, Creature creature)
-    {
-        var idle = new AnimState("idle_loop", true);
-        var animator = new CreatureAnimator(idle, controller);
-        animator.AddAnyState("Idle", idle);
-        animator.AddAnyState("Relaxed", idle);
-        animator.AddAnyState("Attack", new AnimState("attack") { NextState = idle });
-        animator.AddAnyState("Hit", new AnimState("hurt") { NextState = idle });
-        animator.AddAnyState("Dead", new AnimState("die"));
-        return animator;
-    }
+    protected override List<(AnimState, string)> AnimationStates => [
+        (new AnimState("attack"), "Attack"),
+        (new AnimState("hurt"), "Hit"),
+        (new AnimState("cast"), "Cast"),
+        (new AnimState("power_up"), "PowerUp"),
+        (new AnimState("apron"), "Apron"),
+        (new AnimState("first_form"), "FirstForm"),
+        (new AnimState("second_form"), "SecondForm"),
+        (new AnimState("third_form"), "ThirdForm"),
+        (new AnimState("fourth_form"), "FourthForm"),
+        (new AnimState("sweep"), "Sweep"),
+        (new AnimState("cleave"), "Cleave"),
+        (new AnimState("flare"), "Flare"),
+        (new AnimState("julienne"), "Julienne"),
+        (new AnimState("mince"), "Mince"),
+        (new AnimState("draw"), "DrawBlade"),
+        (new AnimState("sheathe"), "Sheathe"),
+        (new AnimState("serve"), "Serve"),
+        (new AnimState("seal"), "Seal"),
+        (new AnimState("breathe"), "Breathe"),
+        (new AnimState("recall"), "Recall")
+    ];
 
     protected override IEnumerable<RelicModel> LocalStartingRelics =>
         [ModelDb.Relic<ZhanLingTangDao>(), ModelDb.Relic<LingHunShiQuSuiZhiQing>()];

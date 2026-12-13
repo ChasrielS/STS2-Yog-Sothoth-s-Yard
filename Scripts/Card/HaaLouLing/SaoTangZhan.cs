@@ -18,8 +18,14 @@ public sealed class SaoTangZhan : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        if (Knife > 0) await SpendKnife(context, 1);
-        await Attack(context, play, calculated: true);
+        var spent = Knife > 0 ? await SpendKnife(context, 1) : 0;
+        bool swept = false;
+        await Attack(context, play, calculated: true, hitVfx: target =>
+        {
+            if (!swept) LingEffect.Sweep(CombatState!.HittableEnemies, spent);
+            swept = true;
+            return LingEffect.Hit(target, LingCue.LowSlice, spent);
+        });
     }
 
     protected override void OnUpgrade()

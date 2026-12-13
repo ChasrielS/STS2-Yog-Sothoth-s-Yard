@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Models;
 using YogSothothsYard.Scripts.Cooking;
@@ -61,7 +62,37 @@ public sealed class HaaLouLingGlobalRules : HookedSingletonModel
     public override Task BeforeCardPlayed(CardPlay play)
     {
         HaaLouLingCookingService.GetState(play.Player).CardKnifeSnapshots.Add((play.Card, HaaLouLingCombatRules.Knife(play.Player)));
-        return Task.CompletedTask;
+        if (play.Player.Character is not HaaLouLing character || play.Card is WeiJiaRenChuDao
+            || play.Card is not (HaaLouLingCard or DefendHaaLouLing or FindFood or IHaaLouLingIngredientCard or IHaaLouLingDishCard))
+            return Task.CompletedTask;
+
+        LingEffect.LiftPlayedCard(play);
+        if (play.Card is XuShiDaiFa)
+            LingEffect.Show(play.Player.Creature, LingCue.Focus, HaaLouLingCombatRules.KnifeLimit(play.Player), .1f);
+        var gesture = play.Card switch
+        {
+            DaChuXingTai => "Apron",
+            QiShi => "FirstForm",
+            ChengShi or JiaDao or XuShiDaiFa => "SecondForm",
+            ZhuanShi => "ThirdForm",
+            HeShi => "FourthForm",
+            ZhenLing or DangHui or JieZhou or FuZhou => "Seal",
+            TiaoXi => "Breathe",
+            LiHun => "Recall",
+            ShouShi => "Sheathe",
+            DaoXiaQuCai or KaiYan or JiuDiQuCai or JiHuo or FenNiYiFen or DaBaShou
+                or QiGuo or SuiShouZuoCai or SuiNiDianCai or DaCan or ZaiLaiYiLan => "Serve",
+            _ => null
+        };
+        if (gesture != null)
+            return LingEffect.Gesture(play.Player, gesture,
+                play.Card.Type == CardType.Power ? character.PowerUpAnimDelay : character.CastAnimDelay);
+        return play.Card.Type switch
+        {
+            CardType.Skill => CreatureCmd.TriggerAnim(play.Player.Creature, "Cast", character.CastAnimDelay),
+            CardType.Power => CreatureCmd.TriggerAnim(play.Player.Creature, "PowerUp", character.PowerUpAnimDelay),
+            _ => Task.CompletedTask
+        };
     }
 
     public override Task AfterCardPlayedLate(PlayerChoiceContext context, CardPlay play)
@@ -72,16 +103,20 @@ public sealed class HaaLouLingGlobalRules : HookedSingletonModel
         return Task.CompletedTask;
     }
 
-    public override Task BeforePowerAmountChanged(PowerModel power, decimal amount, Creature target, Creature? applier, CardModel? cardSource)
+    public override Task BeforeBlockGained(Creature creature, decimal amount, ValueProp props, CardModel? cardSource)
     {
-        if (power is GuiYuanBasePower && amount > 0)
-            HaaLouLingGuiYuanVfx.Show(target);
+        if (amount > 0 && cardSource is HaaLouLingCard card && card.Owner.Creature == creature)
+            LingEffect.Guard(creature, card);
         return Task.CompletedTask;
     }
 
     public override Task AfterPowerAmountChanged(PlayerChoiceContext context, PowerModel power, decimal amount,
         Creature? applier, CardModel? cardSource)
     {
+        if (power is GuiYuanBasePower && amount > 0)
+            LingEffect.GuiYuan(power.Owner, applier, cardSource);
+        if (amount > 0 && cardSource is HaaLouLingCard card && card.Owner.Creature == power.Owner)
+            LingEffect.Empower(power, card);
         if (power is DaoShiPower && amount > 0 && power.Owner.Player is { } player)
             HaaLouLingCookingService.GetState(player).KnifeGainedThisTurn = true;
         return Task.CompletedTask;

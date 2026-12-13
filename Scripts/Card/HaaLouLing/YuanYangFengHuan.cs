@@ -35,11 +35,13 @@ public sealed class YuanYangFengHuan : HaaLouLingCard
         var requirement = DynamicVars["RequiredKnife"].IntValue;
         if (Knife >= requirement)
         {
-            await SpendKnife(context, requirement);
+            var spent = await SpendKnife(context, requirement);
             if (ErosionRank == 3 || ErosionRank == 2 && IsUpgraded)
                 await Apply<YuanYangFengHuanIntentPower>(context, 1);
             else
                 await Apply<YuanYangFengHuanPower>(context, 1);
+            if (Owner.Creature.HasPower<YuanYangFengHuanPower>() || Owner.Creature.HasPower<YuanYangFengHuanIntentPower>())
+                LingEffect.Hold(Owner.Creature, LingCue.CounterGuard, spent);
         }
         ExtraRequiredKnife++;
     }

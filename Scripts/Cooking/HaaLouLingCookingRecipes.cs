@@ -26,24 +26,24 @@ public static class HaaLouLingCookingRecipes
 
     private static IReadOnlyList<CookingDishDefinition> CreateRecipes()
     {
-        var chicken = ModelDb.Card<JiRou>().Id;
-        var rice = ModelDb.Card<Mi>().Id;
-        var strangeMeat = ModelDb.Card<QiGuaiDeRou>().Id;
-        var fish = ModelDb.Card<YuRou>().Id;
-        var pork = ModelDb.Card<ZhuRou>().Id;
-        var chili = ModelDb.Card<LaJiao>().Id;
-        var leafyVegetable = ModelDb.Card<LvYeCai>().Id;
-        var greenPepper = ModelDb.Card<QingJiao>().Id;
-        var snailMeat = ModelDb.Card<LuoRou>().Id;
-        var bambooShoot = ModelDb.Card<Sun>().Id;
-        var sichuanPepper = ModelDb.Card<HuaJiao>().Id;
-        var duck = ModelDb.Card<YaRou>().Id;
-        var crab = ModelDb.Card<XieRou>().Id;
-        var tofu = ModelDb.Card<DouFu>().Id;
-        var sugar = ModelDb.Card<Tang>().Id;
-        var salt = ModelDb.Card<Yan>().Id;
-        var shrimp = ModelDb.Card<XiaRou>().Id;
-        var ancientPheromone = ModelDb.Card<YuanGuXinXiSu>().Id;
+        var chicken = ModelDb.GetId<JiRou>();
+        var rice = ModelDb.GetId<Mi>();
+        var strangeMeat = ModelDb.GetId<QiGuaiDeRou>();
+        var fish = ModelDb.GetId<YuRou>();
+        var pork = ModelDb.GetId<ZhuRou>();
+        var chili = ModelDb.GetId<LaJiao>();
+        var leafyVegetable = ModelDb.GetId<LvYeCai>();
+        var greenPepper = ModelDb.GetId<QingJiao>();
+        var snailMeat = ModelDb.GetId<LuoRou>();
+        var bambooShoot = ModelDb.GetId<Sun>();
+        var sichuanPepper = ModelDb.GetId<HuaJiao>();
+        var duck = ModelDb.GetId<YaRou>();
+        var crab = ModelDb.GetId<XieRou>();
+        var tofu = ModelDb.GetId<DouFu>();
+        var sugar = ModelDb.GetId<Tang>();
+        var salt = ModelDb.GetId<Yan>();
+        var shrimp = ModelDb.GetId<XiaRou>();
+        var ancientPheromone = ModelDb.GetId<YuanGuXinXiSu>();
 
         return
         [
@@ -187,7 +187,7 @@ public static class HaaLouLingCookingRecipes
                 Ingredients((tofu, 1), (strangeMeat, 1)),
                 static (choiceContext, player, upgraded) =>
                     HaaLouLingCookingService.IncreaseCounterPowers(
-                        choiceContext, [player.Creature], PowerType.Buff, 1, player.Creature),
+                        choiceContext, [player.Creature], PowerType.Buff, 1, player.Creature, LingCue.StuffedTofu),
                 upgradedCookingTurns: 0
             ),
             Create<KaoRuZhu>(
@@ -248,7 +248,7 @@ public static class HaaLouLingCookingRecipes
                 static (choiceContext, player, upgraded) =>
                     HaaLouLingCookingService.IncreaseCounterPowers(
                         choiceContext, player.Creature.CombatState!.Players.Where(other => other.Creature.IsAlive)
-                            .Select(other => other.Creature), PowerType.Buff, 1, player.Creature),
+                            .Select(other => other.Creature), PowerType.Buff, 1, player.Creature, LingCue.Piquant),
                 upgradedCookingTurns: 0
             ),
             Create<XianHuaDouFu>(
@@ -258,7 +258,7 @@ public static class HaaLouLingCookingRecipes
                 static (choiceContext, player, upgraded) =>
                     HaaLouLingCookingService.IncreaseCounterPowers(
                         choiceContext, player.Creature.CombatState!.Enemies.Where(enemy => enemy.IsAlive),
-                        PowerType.Debuff, upgraded ? 2 : 1, player.Creature)
+                        PowerType.Debuff, upgraded ? 2 : 1, player.Creature, LingCue.PetalWind)
             ),
             Create<LuoShiFen>(
                 2,
@@ -479,7 +479,7 @@ public static class HaaLouLingCookingRecipes
     {
         return new CookingDishDefinition
         {
-            DishModelId = ModelDb.Card<TDish>().Id,
+            DishModelId = ModelDb.GetId<TDish>(),
             CookingTurns = cookingTurns,
             UpgradedCookingTurns = upgradedCookingTurns,
             SlotTexturePath = $"{SlotTextureRoot}/{slotTextureFileName}.png",

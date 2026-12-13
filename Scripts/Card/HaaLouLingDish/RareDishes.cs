@@ -22,8 +22,8 @@ public sealed class YangWangXingKong : HaaLouLingDishCard
         HoverTipFactory.FromPower<PoisonPower>()
     ];
 
-    public YangWangXingKong() : base(CardType.Power, 2, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["Percent"].UpgradeValueBy(5);
+    public YangWangXingKong() : base(CardType.Power, CardRarity.Rare) { }
+    protected override void UpgradeDishEffect() => DynamicVars["Percent"].UpgradeValueBy(5);
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -40,8 +40,7 @@ public sealed class ZhangYuWanZi : HaaLouLingDishCard
         HoverTipFactory.FromKeyword(HaaLouLingKeywords.AncientGlimpse)
     ];
 
-    public ZhangYuWanZi() : base(CardType.Power, 3, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["CookingTurns"].UpgradeValueBy(-1);
+    public ZhangYuWanZi() : base(CardType.Power, CardRarity.Rare) { }
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -59,8 +58,8 @@ public sealed class BaoZaiFan : HaaLouLingDishCard
         HoverTipFactory.FromKeyword(HaaLouLingKeywords.AncientGlimpse)
     ];
 
-    public BaoZaiFan() : base(CardType.Power, 2, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["Damage"].UpgradeValueBy(1);
+    public BaoZaiFan() : base(CardType.Power, CardRarity.Rare) { }
+    protected override void UpgradeDishEffect() => DynamicVars["Damage"].UpgradeValueBy(1);
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -81,8 +80,8 @@ public sealed class ShengYan : HaaLouLingDishCard
         HoverTipFactory.FromPower<DebilitatePower>()
     ];
 
-    public ShengYan() : base(CardType.Power, 3, CardRarity.Rare) { }
-    protected override void OnUpgrade() { }
+    public ShengYan() : base(CardType.Power, CardRarity.Rare) { }
+    protected override void UpgradeDishEffect() { }
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -100,8 +99,7 @@ public sealed class MaoXueWang : HaaLouLingDishCard
         HoverTipFactory.Static(StaticHoverTip.Block)
     ];
 
-    public MaoXueWang() : base(CardType.Power, 3, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["CookingTurns"].UpgradeValueBy(-1);
+    public MaoXueWang() : base(CardType.Power, CardRarity.Rare) { }
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -118,8 +116,7 @@ public sealed class KaiShuiBaiCai : HaaLouLingDishCard
         HoverTipFactory.FromKeyword(HaaLouLingKeywords.AncientGlimpse)
     ];
 
-    public KaiShuiBaiCai() : base(CardType.Power, 4, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["CookingTurns"].UpgradeValueBy(-1);
+    public KaiShuiBaiCai() : base(CardType.Power, CardRarity.Rare) { }
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -139,8 +136,8 @@ public sealed class ShenQianTangFen : HaaLouLingDishCard
         HoverTipFactory.FromPower<PlatingPower>()
     ];
 
-    public ShenQianTangFen() : base(CardType.Power, 3, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["Amount"].UpgradeValueBy(1);
+    public ShenQianTangFen() : base(CardType.Power, CardRarity.Rare) { }
+    protected override void UpgradeDishEffect() => DynamicVars["Amount"].UpgradeValueBy(1);
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -157,8 +154,7 @@ public sealed class PenCai : HaaLouLingDishCard
         HoverTipFactory.FromKeyword(HaaLouLingKeywords.AncientGlimpse)
     ];
 
-    public PenCai() : base(CardType.Power, 3, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["CookingTurns"].UpgradeValueBy(-1);
+    public PenCai() : base(CardType.Power, CardRarity.Rare) { }
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -177,8 +173,8 @@ public sealed class MaLaHuoGuo : HaaLouLingDishCard
         HaaLouLingKeywords.ImmediateCookingTip
     ];
 
-    public MaLaHuoGuo() : base(CardType.Skill, 4, CardRarity.Rare) { }
-    protected override void OnUpgrade() { }
+    public MaLaHuoGuo() : base(CardType.Skill, CardRarity.Rare) { }
+    protected override void UpgradeDishEffect() { }
 }
 
 [RegisterCard(typeof(HaaLouLingFoodPool))]
@@ -197,6 +193,5 @@ public sealed class MoYuBao : HaaLouLingDishCard
         HoverTipFactory.Static(StaticHoverTip.ReplayDynamic, new DynamicVar("Times", 1))
     ];
 
-    public MoYuBao() : base(CardType.Power, 3, CardRarity.Rare) { }
-    protected override void OnUpgrade() => DynamicVars["CookingTurns"].UpgradeValueBy(-1);
+    public MoYuBao() : base(CardType.Power, CardRarity.Rare) { }
 }

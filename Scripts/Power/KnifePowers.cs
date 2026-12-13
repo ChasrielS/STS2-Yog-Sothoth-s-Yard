@@ -66,6 +66,7 @@ public sealed class ZhouZhangPower : HaaLouLingPower
     {
         if (creator?.Creature != Owner || card.Type != CardType.Curse) return;
         Flash();
+        LingEffect.Pulse(Owner, LingCue.HexBlock);
         await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Unpowered, null);
     }
 }
@@ -147,6 +148,7 @@ public sealed class GuiYuanJuePower : HaaLouLingPower
     public override Task AfterModifyingPowerAmountGiven(PowerModel power)
     {
         Flash();
+        LingEffect.Pulse(Owner, LingCue.DoubleSoul);
         return Task.CompletedTask;
     }
 }

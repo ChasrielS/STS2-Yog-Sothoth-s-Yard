@@ -45,7 +45,6 @@ public partial class NShadowSelector : Control
     private bool? _isClient;
     private int _displayedMaxLevel;
     private (StartRunLobby Lobby, string? Character)? _selectionOwner;
-    private readonly Dictionary<(StartRunLobby Lobby, string Character), int> _singleplayerSelections = [];
     private readonly Dictionary<ulong, LobbyDifficulty> _sentPreviews = [];
     private IDisposable? _previewSubscription;
     private StartRunLobby? _hostingLobby;
@@ -126,7 +125,6 @@ public partial class NShadowSelector : Control
         if (GetParent() is not NCharacterSelectScreen { Lobby: { } lobby } screen || !screen.IsVisibleInTree())
         {
             _selectionOwner = null;
-            _singleplayerSelections.Clear();
             SetHostingLobby(null);
             _panel.Hide();
             return;
@@ -218,21 +216,19 @@ public partial class NShadowSelector : Control
 
     private void RestoreSelection(StartRunLobby lobby, int maxLevel)
     {
+        if (maxLevel == 0)
+        {
+            _selectionOwner = null;
+            if (ShadowRun.SelectedLevel(lobby) > 0) ShadowRun.Select(lobby, 0);
+            return;
+        }
+
         var character = lobby.NetService.Type == NetGameType.Singleplayer ? lobby.LocalPlayer.character?.Id.Entry : null;
         var owner = (lobby, character);
         if (_selectionOwner != owner)
         {
-            if (maxLevel == 0)
-            {
-                _selectionOwner = null;
-                if (ShadowRun.SelectedLevel(lobby) > 0) ShadowRun.Select(lobby, 0);
-                return;
-            }
-
             _selectionOwner = owner;
-            var preferred = character != null && _singleplayerSelections.TryGetValue((lobby, character), out var selection)
-                ? selection : ShadowRun.PreferredLevel(lobby);
-            ShadowRun.Select(lobby, preferred);
+            ShadowRun.Select(lobby, ShadowRun.PreferredLevel(lobby));
         }
         else if (ShadowRun.SelectedLevel(lobby) > maxLevel)
         {
@@ -243,11 +239,7 @@ public partial class NShadowSelector : Control
     private void OnLevelChanged()
     {
         if (!_refreshing && GetParent() is NCharacterSelectScreen { Lobby: { } lobby })
-        {
-            ShadowRun.Select(lobby, _panel.Ascension);
-            if (lobby.NetService.Type == NetGameType.Singleplayer)
-                _singleplayerSelections[(lobby, lobby.LocalPlayer.character.Id.Entry)] = ShadowRun.SelectedLevel(lobby);
-        }
+            ShadowRun.Select(lobby, _panel.Ascension, remember: true);
         HideTip();
     }
 

@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using STS2RitsuLib.Interop.AutoRegistration;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -17,10 +18,13 @@ public sealed class DaoXiaQuCai : HaaLouLingCard
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, DynamicVars.Cards.IntValue, CardRarity.Common);
+        List<CardModel> picked = [];
+        await HaaLouLingCookingService.AddRandomIngredients(context, Owner, DynamicVars.Cards.IntValue,
+            CardRarity.Common, present: picked.AddRange);
         var spent = await SpendAllKnife(context, play);
         await HaaLouLingCookingService.AddRandomIngredients(context, Owner, spent * DynamicVars["ExtraCards"].IntValue,
-            nonRare: true);
+            nonRare: true, present: picked.AddRange);
+        if (picked.Count > 0) LingEffect.Harvest(Owner, spent, picked);
     }
 
     protected override void OnUpgrade()

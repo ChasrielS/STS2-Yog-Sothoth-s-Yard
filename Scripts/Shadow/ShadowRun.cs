@@ -83,12 +83,15 @@ internal static class ShadowRun
             ? Math.Clamp(state.MaxLevel, 0, MaxLevel) : 0)
         : 0;
 
-    internal static void Select(StartRunLobby lobby, int level)
+    internal static void Select(StartRunLobby lobby, int level, bool remember = false)
     {
         if (lobby.NetService.Type == NetGameType.Client) return;
-        level = Math.Clamp(level, 0, LobbyMaxLevel(lobby));
+        var maxLevel = LobbyMaxLevel(lobby);
+        level = Math.Clamp(level, 0, maxLevel);
         if (level != SelectedLevel(lobby))
             _settings.Lobby.Set(lobby, new ShadowSettings { Level = level });
+        if (remember && maxLevel > 0 && SaveManager.Instance.IsProfileInitialized && PreferredLevel(lobby) != level)
+            SavePreferences(data => data.SetPreferredLevel(SingleplayerCharacter(lobby), level));
     }
 
     private static bool SupportsShadow(StartRunLobby lobby) =>
@@ -130,9 +133,6 @@ internal static class ShadowRun
     {
         SyncLocalMaxLevel(lobby);
         Select(lobby, SelectedLevel(lobby));
-        var selected = SelectedLevel(lobby);
-        if (!SupportsShadow(lobby) || !SaveManager.Instance.IsProfileInitialized || PreferredLevel(lobby) == selected) return;
-        SavePreferences(data => data.SetPreferredLevel(SingleplayerCharacter(lobby), selected));
     }
 
     private static void RecordVictory(RunEndedEvent evt)

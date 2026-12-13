@@ -40,7 +40,8 @@ public sealed class CaiLanPower : HaaLouLingPower
     public override async Task BeforeHandDraw(Player player, PlayerChoiceContext context, ICombatState combatState)
     {
         if (player.Creature == Owner && AmountOnTurnStart > 0)
-            await HaaLouLingCookingService.AddRandomIngredients(context, player, AmountOnTurnStart, nonRare: true);
+            await HaaLouLingCookingService.AddRandomIngredients(context, player, AmountOnTurnStart, nonRare: true,
+                present: cards => LingEffect.Stock(player, LingCue.Refill, cards));
     }
 }
 
@@ -63,6 +64,7 @@ public sealed class DaChuXingTaiPower : HaaLouLingPower
 [RegisterPower]
 public sealed class CaiCongXinShengPower : HaaLouLingPower
 {
+    internal bool HasShownRecipe { get; set; }
     public override string? CustomIconPath => "res://images/powers/cai_cong_xin_sheng_power_icon.png";
     public override string? CustomBigIconPath => "res://images/powers/cai_cong_xin_sheng_power.png";
     public override PowerStackType StackType => PowerStackType.Single;
@@ -91,6 +93,7 @@ public class ShunShouTianHuoPower : HaaLouLingPower
             entry.CardPlay.Player == play.Player && entry.CardPlay.Card.Type == CardType.Skill);
         if (first?.CardPlay != play) return;
         Flash();
+        LingEffect.Stoke(play.Player, Amount);
         await HaaLouLingCookingService.ChangeCookingTurns(context, play.Player, -Turns, left: true, count: Amount);
     }
 }
@@ -116,7 +119,10 @@ public abstract class TianZaoBasePower : HaaLouLingPower
     internal async Task ExpandQueue(PlayerChoiceContext context)
     {
         Flash();
+        int previous = HaaLouLingCookingService.GetState(Owner.Player!).Capacity;
         await PowerCmd.Apply<GuoWanPiaoPenPower>(context, Owner, AmountOnTurnStart, Owner, null);
+        if (HaaLouLingCookingService.GetState(Owner.Player!).Capacity > previous)
+            LingEffect.Show(Owner, LingCue.Burner);
     }
 }
 

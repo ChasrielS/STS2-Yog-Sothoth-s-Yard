@@ -18,6 +18,7 @@ public sealed class ZaiLaiYiLan : HaaLouLingCard
         var copies = Entry.FoodPile.GetPile(Owner).Cards
             .Where(card => nonRare ? card.Rarity != CardRarity.Rare : card.Rarity == CardRarity.Common)
             .SelectMany(card => Enumerable.Range(0, extraCopies).Select(_ => card.CreateClone())).ToList();
-        await HaaLouLingCookingService.AddGeneratedIngredients(context, Owner, copies);
+        await HaaLouLingCookingService.AddGeneratedIngredients(context, Owner, copies,
+            cards => LingEffect.Stock(Owner, LingCue.Baskets, cards));
     }
 }

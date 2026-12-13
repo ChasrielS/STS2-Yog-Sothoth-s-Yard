@@ -1,0 +1,17 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/UI/Gallery/LingPainting.cs" id="1"]
+[ext_resource type="Texture2D" path="res://images/screens/char_select/haa_lou_ling/lin_jian.png" id="2"]
+[ext_resource type="Shader" path="res://shaders/gallery/pond.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://images/screens/char_select/haa_lou_ling/qing_tan.png" id="4"]
+
+[ext_resource type="AudioStream" path="res://audio/sfx/haa_lou_ling/gallery/xi_shui.ogg" id="5"]
+
+[node name="Pond" type="Control"]
+mouse_filter = 2
+script = ExtResource("1")
+Scene = 1
+Original = ExtResource("2")
+Weather = ExtResource("3")
+Ambience = ExtResource("5")
+Plate = ExtResource("4")

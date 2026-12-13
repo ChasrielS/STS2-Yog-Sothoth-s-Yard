@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 
@@ -16,16 +17,17 @@ public sealed class HouJiBoFa : HaaLouLingCard
     [
         new CalculationBaseVar(7),
         new ExtraDamageVar(3),
-        new CalculatedDamageVar(ValueProp.Move).WithMultiplier(static (card, _) =>
-            card.Owner?.Creature.CombatState is not { } state ? 0 :
-                CombatManager.Instance.History.CardPlaysFinished.Count(entry =>
-                    entry.CardPlay.Player == card.Owner && entry.CardPlay.Card.Type == CardType.Skill &&
-                    entry.HappenedThisTurn(state)))
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier(static (card, _) => SkillsThisTurn(card))
     ];
+
+    private static int SkillsThisTurn(CardModel card) => card.Owner?.Creature.CombatState is not { } state ? 0 :
+        CombatManager.Instance.History.CardPlaysFinished.Count(entry =>
+            entry.CardPlay.Player == card.Owner && entry.CardPlay.Card.Type == CardType.Skill && entry.HappenedThisTurn(state));
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await Attack(context, play, calculated: true);
+        int stored = SkillsThisTurn(this);
+        await Attack(context, play, calculated: true, hitVfx: enemy => LingEffect.Hit(enemy, LingCue.Surge, stored));
     }
 
     protected override void OnUpgrade()

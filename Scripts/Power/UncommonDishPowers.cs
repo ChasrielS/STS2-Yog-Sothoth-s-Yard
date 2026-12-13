@@ -3,36 +3,18 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
-using STS2RitsuLib.Scaffolding.Content;
 using YogSothothsYard.Scripts.Cooking;
 
 namespace YogSothothsYard.Scripts;
 
-public abstract class UncommonDishPower : DishPower
-{
-    protected abstract string IconFileName { get; }
-
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string? CustomIconPath => $"res://images/powers/{IconFileName}_power_icon.png";
-    public override string? CustomBigIconPath => $"res://images/powers/{IconFileName}_power.png";
-
-}
-
-public abstract class SingleUncommonDishPower : UncommonDishPower
-{
-    public override PowerStackType StackType => PowerStackType.Single;
-}
-
 [RegisterPower]
-public sealed class SuanLaSaoZiTiJinPower : UncommonDishPower
+public sealed class SuanLaSaoZiTiJinPower : DishPower
 {
     protected override string IconFileName => "suan_la_sao_zi_ti_jin";
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -40,7 +22,7 @@ public sealed class SuanLaSaoZiTiJinPower : UncommonDishPower
 }
 
 [RegisterPower]
-public sealed class TingZaiZhouPower : UncommonDishPower
+public sealed class TingZaiZhouPower : DishPower
 {
     protected override string IconFileName => "ting_zai_zhou";
 
@@ -48,7 +30,7 @@ public sealed class TingZaiZhouPower : UncommonDishPower
         side == CombatSide.Player && participants.Contains(Owner) ? PowerCmd.Decrement(this) : Task.CompletedTask;
 }
 
-public abstract class TurnStartBlockDishPower : UncommonDishPower
+public abstract class TurnStartBlockDishPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.Static(StaticHoverTip.Block)];
     protected override bool HasTurnStartEffect => true;
@@ -66,14 +48,14 @@ public sealed class MingLuShaoLuoPower : TurnStartBlockDishPower
 }
 
 [RegisterPower]
-public sealed class KaoRuZhuPower : UncommonDishPower
+public sealed class KaoRuZhuPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.Static(StaticHoverTip.Block)];
     protected override string IconFileName => "kao_ru_zhu";
 }
 
 [RegisterPower]
-public sealed class FenZhengRouPower : UncommonDishPower
+public sealed class FenZhengRouPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
         [HoverTipFactory.FromCard<QiGuaiDeRou>(), HoverTipFactory.FromPower<PoisonPower>()];
@@ -81,14 +63,14 @@ public sealed class FenZhengRouPower : UncommonDishPower
 }
 
 [RegisterPower]
-public sealed class YanJuJiPower : SingleUncommonDishPower
+public sealed class YanJuJiPower : SingleDishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<JiRou>()];
     protected override string IconFileName => "yan_ju_ji";
 }
 
 [RegisterPower]
-public sealed class ZhangYuNingMengZhiPower : UncommonDishPower
+public sealed class ZhangYuNingMengZhiPower : DishPower
 {
     protected override string IconFileName => "zhang_yu_ning_meng_zhi";
 
@@ -102,7 +84,7 @@ public sealed class ZhangYuNingMengZhiPower : UncommonDishPower
 }
 
 [RegisterPower]
-public sealed class KouShuiJiPower : UncommonDishPower
+public sealed class KouShuiJiPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<JiRou>()];
     protected override string IconFileName => "kou_shui_ji";
@@ -121,13 +103,13 @@ public sealed class KouShuiJiPower : UncommonDishPower
         await HaaLouLingCookingService.DamageAllEnemies(
             choiceContext,
             player,
-            chickenCount * amount
+            chickenCount * amount, LingCue.ChiliOil
         );
     }
 }
 
 [RegisterPower]
-public sealed class GongBaoJiDingPower : UncommonDishPower
+public sealed class GongBaoJiDingPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
         [HoverTipFactory.FromCard<JiRou>(), HoverTipFactory.Static(StaticHoverTip.Block)];
@@ -141,27 +123,27 @@ public sealed class LuoShiFenPower : TurnStartBlockDishPower
 }
 
 [RegisterPower]
-public sealed class JiDiZhouPower : UncommonDishPower
+public sealed class JiDiZhouPower : DishPower
 {
     protected override string IconFileName => "ji_di_zhou";
 }
 
 [RegisterPower]
-public sealed class ShaoLaShuangPinPower : UncommonDishPower
+public sealed class ShaoLaShuangPinPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.Static(StaticHoverTip.Block)];
     protected override string IconFileName => "shao_la_shuang_pin";
 }
 
 [RegisterPower]
-public sealed class ZhangChaYaPower : UncommonDishPower
+public sealed class ZhangChaYaPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.Static(StaticHoverTip.Block)];
     protected override string IconFileName => "zhang_cha_ya";
 }
 
 [RegisterPower]
-public sealed class ZhuDuJiPower : UncommonDishPower
+public sealed class ZhuDuJiPower : DishPower
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<JiRou>()];
     protected override string IconFileName => "zhu_du_ji";

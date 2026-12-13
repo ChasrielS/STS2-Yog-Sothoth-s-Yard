@@ -12,7 +12,7 @@ namespace YogSothothsYard.Scripts.Card.HaaLouLingDish;
 public abstract class HaaLouLingDishCard : ModCardTemplate, IHaaLouLingDishCard
 {
     private const string PortraitRoot = "res://images/packed/card_portraits/haa_lou_ling_dish";
-    private readonly int _cookingTurns;
+    private CookingDishDefinition Recipe => HaaLouLingCookingRecipes.Get(Id)!;
 
     public bool IsCompletionChoice { get; set; }
     public CookingDishSelection? CookingSelection { get; set; }
@@ -28,9 +28,19 @@ public abstract class HaaLouLingDishCard : ModCardTemplate, IHaaLouLingDishCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        ModCardVars.Int("CookingTurns", _cookingTurns)
+        ModCardVars.Int("CookingTurns", Recipe.CookingTurns)
             .WithSharedTooltip("YOG_SOTHOTH_S_YARD_COOKING_TURNS")
     ];
+
+    protected sealed override void OnUpgrade()
+    {
+        var recipe = Recipe;
+        if (recipe.UpgradedCookingTurns is int turns)
+            DynamicVars["CookingTurns"].UpgradeValueBy(turns - recipe.CookingTurns);
+        UpgradeDishEffect();
+    }
+
+    protected virtual void UpgradeDishEffect() { }
 
     protected override void AddExtraArgsToDescription(LocString description)
     {
@@ -50,7 +60,7 @@ public abstract class HaaLouLingDishCard : ModCardTemplate, IHaaLouLingDishCard
     }
 
     protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        HaaLouLingCookingService.ApplyDishEffect(context, Owner, HaaLouLingCookingRecipes.Get(Id)!, IsUpgraded);
+        HaaLouLingCookingService.ApplyDishEffect(context, Owner, Recipe, IsUpgraded);
 
     protected override CardLocation GetResultLocationForCardPlay() =>
         new(Owner, PileType.None, CardPilePosition.Bottom);
@@ -62,20 +72,8 @@ public abstract class HaaLouLingDishCard : ModCardTemplate, IHaaLouLingDishCard
         return location;
     }
 
-    protected HaaLouLingDishCard(
-        CardType type,
-        int cookingTurns,
-        CardRarity rarity = CardRarity.Common
-    )
-        : base(
-            -1,
-            type,
-            rarity,
-            type == CardType.Power ? TargetType.Self : TargetType.None,
-            true
-    )
+    protected HaaLouLingDishCard(CardType type, CardRarity rarity = CardRarity.Common)
+        : base(-1, type, rarity, type == CardType.Power ? TargetType.Self : TargetType.None, true)
     {
-        _cookingTurns = cookingTurns;
     }
-
 }

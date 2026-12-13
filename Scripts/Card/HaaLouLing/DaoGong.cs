@@ -18,6 +18,7 @@ public sealed class DaoGong : HaaLouLingCard
         var amount = DynamicVars["Amount"].IntValue;
         var power = await PowerCmd.Apply<DaoGongPower>(context, Owner.Creature, amount, Owner.Creature, this);
         if (power == null) return;
+        LingEffect.Show(Owner.Creature, LingCue.KnifeWork);
         if (ErosionRank is 1 or 2) power.RareBonus += amount;
         if (ErosionRank == 2) power.UncommonBonus += amount;
     }

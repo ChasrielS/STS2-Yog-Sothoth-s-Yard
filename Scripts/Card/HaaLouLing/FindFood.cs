@@ -1,11 +1,6 @@
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
-using MegaCrit.Sts2.Core.Models.Cards;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
 using YogSothothsYard.Scripts.Cooking;
@@ -37,22 +32,8 @@ public class FindFood : ModCardTemplate
     {
     }
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        var commonFoods = ModelDb.CardPool<HaaLouLingFoodPool>()
-            .GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint)
-            .Where(card => card is IHaaLouLingIngredientCard && card.Rarity == CardRarity.Common)
-            .ToList();
-
-        if (commonFoods.Count == 0)
-        {
-            return;
-        }
-
-        var generatedFoods = HaaLouLingCookingService.GenerateRandomIngredients(Owner, commonFoods, DynamicVars.Cards.IntValue);
-
-        await HaaLouLingCookingService.AddGeneratedIngredients(choiceContext, Owner, generatedFoods);
-    }
+    protected override Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
+        HaaLouLingCookingService.AddRandomIngredients(choiceContext, Owner, DynamicVars.Cards.IntValue, CardRarity.Common);
 
     protected override void OnUpgrade()
     {

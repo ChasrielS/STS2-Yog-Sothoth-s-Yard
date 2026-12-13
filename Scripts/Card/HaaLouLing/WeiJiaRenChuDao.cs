@@ -21,10 +21,15 @@ public sealed class WeiJiaRenChuDao : HaaLouLingCard
     {
         var limit = DynamicVars["Amount"].IntValue;
         var spent = await SpendKnife(context, Math.Min(Knife, limit));
+        await LingEffect.Gesture(Owner, "Sweep", 0f);
+        LingEffect.Show(Owner.Creature, LingCue.FamilySweep, spent, behind: true);
         var turns = limit - spent;
         if (turns > 0) await Apply<WuFaHuoDeDaoShiPower>(context, turns);
         foreach (var player in CombatState!.Players.Where(player => player.Creature.IsAlive))
+        {
             await PowerCmd.Apply<MianYiPower>(context, player.Creature, 1, Owner.Creature, this);
+            if (player.Creature.HasPower<MianYiPower>()) LingEffect.Hold(player.Creature, LingCue.FamilyGuard);
+        }
     }
 
     protected override void OnUpgrade()
