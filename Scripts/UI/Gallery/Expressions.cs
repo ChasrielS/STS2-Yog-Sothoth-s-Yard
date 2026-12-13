@@ -6,8 +6,8 @@ namespace YogSothothsYard.Scripts;
 public partial class LingPainting
 {
     // Each slice is (x, exposed skin above the lash, lower edge of the open
-    // upper lid, closed lash, bottom of the eye). X increases toward the ear.
-    private readonly record struct Lid(float X, float Top, float Open, float Closed, float Bottom);
+    // upper lid, closed lash, bottom of the eye, cheek tint). X increases toward the ear.
+    private readonly record struct Lid(float X, float Top, float Open, float Closed, float Bottom, float Tint = 1);
 
     private static readonly Lid[] KitchenLeft =
     [
@@ -39,10 +39,14 @@ public partial class LingPainting
     ];
     private static readonly Lid[] WinterRight =
     [
-        new(1236,341,342,342,343), new(1240,338,342,343,344), new(1245,325,339,345,348),
-        new(1251,320,335,347,351), new(1260,317,333,351,355), new(1270,316,330,356,363),
-        new(1282,316,329,360,370), new(1293,316,328,359,369), new(1304,316,327,355,365),
-        new(1313,316,328,349,358), new(1319,317,328,340,343), new(1325,316,320,328,330)
+        // Keep the closed lid above the diagonal lock at the nose. The outer
+        // slices cover both tips of the original open lashes as the lid drops.
+        new(1237,321,340,337,341,0), new(1241,316,341,337.5f,342,0), new(1245,314,338,339,344,0),
+        new(1250,313,336,341.5f,347,0), new(1256,311,334,344.5f,351,0), new(1263,311,332,347.5f,355,0),
+        new(1270,313,331,349.8f,364,.1f), new(1277,314,329,351.4f,370,.36f), new(1284,315,328,352.2f,372,.72f),
+        new(1291,315,327,352.3f,371), new(1298,315,327,351.5f,368), new(1305,315,327,349.8f,365),
+        new(1311,313,327,347.4f,358,.88f), new(1316,312,328,344.5f,354,.45f), new(1320,312,326,341,346,.12f),
+        new(1324,313,323,337,340,0), new(1327,314,320,333,335,0), new(1330,316,318,330,331,0)
     ];
 
     private static float Blink(float time, float period, float offset, float speed = 1)
@@ -51,7 +55,42 @@ public partial class LingPainting
         return S(x, 0, .078f) - S(x, .113f, .24f);
     }
 
-    private void Eye(Transform2D face, Lid[] lids, float close, Vector2 glint, Color skin, Color blush, Color ink)
+    private void ProfileEye(Transform2D face, float close)
+    {
+        var skin = new Color("ada4ad");
+        var ink = new Color("0e0c17");
+        float alpha = S(close, 0, .19f);
+        if (close > 0)
+        {
+            // The open eye has a crease and a hanging outer lash beyond the iris.
+            Oval(face * V(1240, 319), V(8, 6), new(skin, alpha), new(skin, 0));
+            Oval(face * V(1316, 331), V(10, 15), new(skin, alpha), new(skin, 0));
+        }
+        Eye(face, WinterRight, close, V(1268, 334), skin, new("ad9396"), ink, lashInset: 10);
+        if (close <= .001f) return;
+
+        // Continue the two locks just past the open lid, leaving a gap above
+        // the closed lashes. The hair stays with the head throughout the blink.
+        var dark = new Color(new Color("100c19"), alpha);
+        var purple = new Color("312b3b");
+        Space(8);
+        Pair(face * V(1283, 310), face * V(1309, 310), purple, purple, true);
+        Pair(face * V(1289, 315), face * V(1313, 315), purple, purple, false);
+        Pair(face * V(1298, 320), face * V(1316, 320), new(purple, alpha), new(purple, alpha), false);
+        Pair(face * V(1319, 326), face * V(1319, 326), dark, dark, false);
+        Stroke(face * V(1308, 307), face * V(1312, 314), face * V(1316, 320),
+            face * V(1319, 326), 2.4f, 1.8f, 0, dark, dark);
+        Stroke(face * V(1265, 304), face * V(1272, 311), face * V(1280, 318),
+            face * V(1287, 322), 7, 6, 0, purple, dark);
+        Stroke(face * V(1238, 320), face * V(1246, 317), face * V(1258, 319),
+            face * V(1266, 322), .3f, 1.1f, 0, new(ink, .34f * alpha), new(ink, 0));
+        float y = Mathf.Lerp(327, 343, close);
+        Stroke(face * V(1315, y), face * V(1321, y - 3), face * V(1325, y - 2),
+            face * V(1330, y - 5), 2.4f, 2, 0, new(ink, alpha), new(ink, alpha), 8);
+    }
+
+    private void Eye(Transform2D face, Lid[] lids, float close, Vector2 glint, Color skin, Color blush, Color ink,
+        float lashInset = 0)
     {
         float shine = .53f + .29f * Cos(3f * _time + glint.X * .012f);
         var light = face * glint;
@@ -71,21 +110,24 @@ public partial class LingPainting
         {
             for (int i = 0; i < lids.Length; ++i)
             {
-                var (x, top, open, closed, bottom) = lids[i];
+                var (x, top, open, closed, bottom, tint) = lids[i];
                 float u = (float)i / (lids.Length - 1);
                 float edge = S(u, 0, .12f) * S(u, 1, .91f);
                 float h = Mathf.Lerp(open, closed, close);
+                // The skin must still cover the original inner corner when the lash draws back.
+                if (layer >= 2 && lashInset > 0) x += lashInset * close * S(u, .35f, 0);
                 float thickness = Mathf.Lerp(8.3f, 5.6f, close) * Pow(Sin(PI * u * .997f), .58f);
                 float a = alpha * edge;
                 switch (layer)
                 {
                     case 0:
                         Pair(face * V(x, top), face * V(x, h),
-                            new(skin, a), new(skin.Lerp(blush, .43f), a), i == 0);
+                            new(skin, a), new(skin.Lerp(blush, .43f * tint), a), i == 0);
                         break;
                     case 1:
+                        var cheek = new Color(skin.Lerp(blush, tint), a);
                         Pair(face * V(x, Mathf.Lerp(bottom, closed - 1, S(close, .26f, 1))),
-                            face * V(x, bottom), new(blush, a), new(blush, a), i == 0);
+                            face * V(x, bottom), cheek, cheek, i == 0);
                         break;
                     case 2:
                         Pair(face * V(x, h - thickness * 1.62f), face * V(x, h),

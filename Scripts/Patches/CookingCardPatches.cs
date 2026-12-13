@@ -9,7 +9,9 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Afflictions;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using STS2RitsuLib.Patching.Models;
 using YogSothothsYard.Scripts.Card.HaaLouLingDish;
 
@@ -27,6 +29,18 @@ internal static class CookingCardPileRules
 
     internal static Task Remove(CardModel card, bool skipVisuals)
     {
+        // 原版移除出牌区的能力牌时，默认飞行动画已接管牌面。受阻的菜肴没有飞出，
+        // 只对仍在出牌区的那张牌补上与技能菜肴相同的移除动画。
+        if (card is HaaLouLingDishCard { Type: CardType.Power, Pile.Type: PileType.Play } &&
+            NCombatRoom.Instance?.Ui is { } ui && ui.GetCardFromPlayContainer(card) is { } node)
+        {
+            if (!skipVisuals && NCardExhaustVfx.Create(node) is { } vfx)
+            {
+                ui.AddChildSafely(vfx);
+                TaskHelper.RunSafely(vfx.PlayAnimation());
+            }
+            else node.QueueFreeSafely();
+        }
         if (card.Pile is { IsCombatPile: true }) return CardPileCmd.RemoveFromCombat(card, skipVisuals);
         card.RemoveFromState();
         return Task.CompletedTask;

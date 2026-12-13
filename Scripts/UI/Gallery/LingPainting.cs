@@ -1,4 +1,7 @@
 using Godot;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
+using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using static System.MathF;
 
 namespace YogSothothsYard.Scripts;
@@ -56,7 +59,7 @@ public partial class LingPainting : Control
 
     public override void _Ready()
     {
-        _screen = GetParent()?.GetParent()?.GetParent() as Control;
+        _screen = this.GetAncestorOfType<NSubmenu>();
         _sky = new ShaderMaterial { Shader = Weather };
         if (Scene == Season.Kitchen) _sky.SetShaderParameter("sprig", Original);
         _backdrop = new TextureRect
@@ -111,18 +114,25 @@ public partial class LingPainting : Control
         var scale = Vector2.One * (view.Y / 1080);
         if (_screen != null)
         {
-            // AnimatedBg is a scaled overscan container. Cancel its overscan
-            // so that the framing matches the actual menu, including on resize.
-            GlobalPosition = _screen.GlobalPosition;
-            scale *= _screen.GetGlobalTransform().Scale / GetParent<CanvasItem>().GetGlobalTransform().Scale;
+            // Multiplayer load and Dread put AnimatedBg in a padded SubViewport.
+            // Map the visible menu into the gallery's local space across both canvases.
+            var menu = GetParent<CanvasItem>().GetScreenTransform().AffineInverse() * _screen.GetScreenTransform();
+            Position = menu.Origin;
+            scale *= menu.Scale;
         }
         if (Mathf.IsEqualApprox(w, _width) && Scale.IsEqualApprox(scale)) return;
         Scale = scale;
         Size = _backdrop.Size = V(w, 1080);
         _width = w;
         // Align the face with the open side of the character sheet, even on 16:10 and ultrawide.
-        float anchor = Mathf.Lerp(.73f, .659f, S(w, 1350, 1920));
-        _offset = w * anchor - (Scene switch { Season.Kitchen => 851, Season.Pond => 953, _ => 1275 });
+        float focus = w * Mathf.Lerp(.73f, .659f, S(w, 1350, 1920));
+        if (_screen is NMultiplayerLoadGameScreen && _screen.GetNodeOrNull<Control>("RemotePlayerLoadContainer") is { } players)
+        {
+            // Leave room for the left cheek beside the additional player list.
+            float right = players.GetRect().End.X * 1080 / view.Y;
+            focus = Max(focus, Min(w * .82f, right + 165));
+        }
+        _offset = focus - (Scene switch { Season.Kitchen => 851, Season.Pond => 953, _ => 1275 });
         _sky.SetShaderParameter(Frame, V(_width, _offset));
     }
 

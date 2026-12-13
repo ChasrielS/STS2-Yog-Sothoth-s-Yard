@@ -178,20 +178,7 @@ public partial class LingPainting
         WinterParts.Profile.Draw(this, ProfilePose);
         WinterParts.Grip.Draw(this, GripPose);
         float blink = Blink(t, 6.16f, .65f, 2.47f) + Blink(t, 6.16f, 4.47f, 1.42f);
-        Eye(_snowFace, WinterRight, blink, V(1268, 334), new("aca3ab"), new("ab9da6"), new("110f1d"));
-        if (blink > 0)
-        {
-            var dark = new Color(new Color("181321"), S(blink, .21f, .92f));
-            var purple = new Color(new Color("342f44"), dark.A);
-            var q = _snowFace * V(1312, 317);
-            Space(8);
-            Pair(_snowFace * V(1284, 314), _snowFace * V(1309, 313), purple, purple, true);
-            Pair(_snowFace * V(1309, 330), q, dark, purple, false);
-            Pair(_snowFace * V(1319, 335), _snowFace * V(1317, 326), dark, purple, false);
-            Pair(_snowFace * V(1321, 337), _snowFace * V(1321, 337), dark, dark, false);
-            Stroke(_snowFace * V(1264, 304), _snowFace * V(1276, 313), _snowFace * V(1282, 319),
-                _snowFace * V(1296, 332), 2, 7, 0, purple, dark);
-        }
+        ProfileEye(_snowFace, blink);
         Snowfall(t);
         DriftingLight(t, 25, new Color(1, 1, 1, .99f), -236, -91, 13, 354);
     }
